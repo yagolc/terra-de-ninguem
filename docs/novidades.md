@@ -13,6 +13,10 @@ Lista das mudanças para mandar aos jogadores. Cada temporada nova ganha uma se�
 
 - **💰 Acordo comercial:** nova proposta por carta, de **12 a 72 h**. Aceito, vocês dois ganham **ouro por hora**: quanto mais longe as cidades, mais rende (de 6 a 20 por hora). Só rende enquanto houver **rota** de uma cidade à outra passando só por terras de vocês dois: território neutro, bárbaro ou de outro jogador no meio corta a rota, e a renda para até reconectar. Por isso, expandam-se um em direção ao outro e defendam o caminho. É **público**: todos veem a rota tracejada no mapa e o 💰 na legenda. Cada um tem no máximo **2** acordos, e **atacar o parceiro rompe o acordo na hora** (o outro recebe aviso).
 
+### Eventos globais
+
+- **❄️ Um evento por semana**, igual para todos, anunciado **24 h antes** no alto do mapa e da cidade e valendo por **48 h**: **colheita farta** (+25% de comida), **febre do ouro** (+25% de ouro), **peste** (a população cresce 50% mais devagar) ou **inverno** (marchas que saem ficam 25% mais lentas). O primeiro é no dia 7 da temporada e o segundo no dia 14, sem repetir.
+
 ### Herói
 
 - **🎖️ Herói por pontos:** o herói não tem mais especialidade fixa. Ele começa **sem bônus**, e cada nível acima do 1 dá **um ponto** para gastar em **ataque** (+4% por ponto), **defesa** (+5%), **velocidade** (+5%), **carga** (+5%) ou **administração** (+3% de produção e crescimento), até 5 pontos em cada. Dá para misturar, por exemplo ataque e velocidade.

@@ -6,6 +6,7 @@ import {
   bonusHeroi,
   duracaoMarchaMs,
   efeitosRaca,
+  efeitosGlobaisAgora,
   estradaPronta,
   exercito,
   ligadosPorTerritoriosProprios,
@@ -19,6 +20,7 @@ import {
 import { useState } from 'react';
 import { terrasParaMarchar } from '../lib/corredor';
 import { chamarFuncao } from '../lib/funcoes';
+import { temporadaEmAndamento } from '../lib/salas';
 import OpcaoHeroi from './OpcaoHeroi';
 import type { DadosMapa } from '../lib/useMapa';
 import { UNIDADES_INFO, formatarDuracao } from '../lib/textos';
@@ -83,7 +85,9 @@ export default function PainelMovimento({ dados, origemId, meuId, agora, onVolta
   const comHeroi = !reforco && levarHeroi && heroi?.territorioId === origemId;
   // Raça (o anão anda mais devagar) mais o herói desbravador.
   const bonusVelocidade =
-    efeitosRaca(dados.racas.get(meuId)).velocidade + (comHeroi && heroi ? bonusHeroi(heroi, 'desbravador') : 0);
+    efeitosRaca(dados.racas.get(meuId)).velocidade +
+    (comHeroi && heroi ? bonusHeroi(heroi, 'desbravador') : 0) +
+    efeitosGlobaisAgora(temporadaEmAndamento()?.id ?? '', temporadaEmAndamento()?.inicio ?? 0, agora).velocidade;
   // Estrada pronta na saída e na chegada: o reforço anda mais rápido.
   const pelaEstrada = reforco
     ? 1

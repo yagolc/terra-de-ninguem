@@ -18,6 +18,7 @@ import {
   mapearExercito,
   soldadosNaConta,
   somarRecursos,
+  efeitosGlobaisAgora,
   somarExercitos,
   totalUnidades,
   type EstadoCidade,
@@ -248,6 +249,10 @@ export async function carregarCidade(tx: Transacao, temporadaId: string, jogador
     Date.now(),
   );
 
+  // Evento global em vigor (colheita farta, febre do ouro, peste): vale para todos.
+  const [temporadaDaCidade] = await tx<{ inicio: Date }[]>`select inicio from temporadas where id = ${temporadaId}`;
+  const evento = efeitosGlobaisAgora(temporadaId, temporadaDaCidade?.inicio.getTime() ?? 0, Date.now());
+
   // Herói intendente: produção (e crescimento, na cidade) a mais onde ele está.
   const heroi = await heroiDoJogador(tx, temporadaId, jogadorId);
   const intendente = bonusIntendente({
@@ -296,11 +301,12 @@ export async function carregarCidade(tx: Transacao, temporadaId: string, jogador
       ),
       intendente.bonusTerritorios,
       efeitosRaca(linha.raca).producao,
+      evento.producao,
     ),
     // Ouro fixo: cidades livres e acordos comerciais com a rota aberta.
     producaoFixaHora: somarRecursos(bonusPovoados.producaoFixaHora, { comida: 0, madeira: 0, ouro: await rendaDosAcordos(tx, temporadaId, jogadorId, Date.now()) }),
     populacaoExtra: bonusPovoados.populacaoExtra,
-    bonusCrescimento: intendente.bonusCrescimento + efeitosRaca(linha.raca).crescimento,
+    bonusCrescimento: intendente.bonusCrescimento + efeitosRaca(linha.raca).crescimento + evento.crescimento,
     bonusPopulacaoMaxima: efeitosRaca(linha.raca).populacaoMaxima,
     heroi,
     raca: linha.raca,

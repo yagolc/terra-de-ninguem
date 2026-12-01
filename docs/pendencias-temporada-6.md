@@ -5,7 +5,7 @@ temporada 6. Mexem no equilíbrio, por isso não entram no meio de uma temporada
 `docs/novidades.md` (seção da temporada 6) e apague daqui.
 
 Já feito para a temporada 6 (está no código, liga sozinho): todo objetivo exige o Centro da Cidade 10, e o Senhor da
-guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas); reforço aliado (item 2, migration 0044); acordo comercial com rota (5a, migration 0045); cerco opcional por sala (0046); encontro na estrada (item 8, caso simples do mesmo caminho em sentidos opostos, migration 0047; marchas desviadas por pombo não entram); ordens por pombo (item 6, migration 0048); herói por pontos com experiência (item 9, migration 0049).
+guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas); reforço aliado (item 2, migration 0044); acordo comercial com rota (5a, migration 0045); cerco opcional por sala (0046); encontro na estrada (item 8, caso simples do mesmo caminho em sentidos opostos, migration 0047; marchas desviadas por pombo não entram); ordens por pombo (item 6, migration 0048); herói por pontos com experiência (item 9, migration 0049); eventos globais (10c, sem migration: sorteados pela temporada).
 
 ## 5. Pacote de economia: a comida ganha função e o ouro vem de negociar
 
@@ -81,14 +81,6 @@ Texturas pintadas por terreno (planície, floresta, montanha) no lugar da cor li
 pelo território, e bordas com cara de pergaminho; a cor do dono continua por cima (transparente) para ler quem é dono
 de quê. Gerar as texturas no mesmo estilo de arte (prompts novos no guia de arte, quadradas e "repetíveis", sem
 emendas). Cuidar do desempenho no celular (uma textura por terreno, recortada pelo polígono).
-
-### 10c. Eventos globais (pequena a média)
-
-Um evento por semana, **anunciado com antecedência** (ex.: 24 h) e **igual para todos**, com semente da temporada
-(regra pura, sem `Math.random`): inverno (marchas mais lentas), colheita farta (+comida), peste (−crescimento),
-festival (pactos e cartas mais baratos), febre do ouro (+ouro), e assim por diante. Não fere o pilar da sorte porque
-atinge todos igualmente e todos sabem antes. Aviso no alto do mapa e no celular; números em
-`BALANCEAMENTO.eventos`. Dá assunto ao grupo e muda a cara de cada semana.
 
 ### 10d. Cavaleiros (pequena, depois do item 9)
 

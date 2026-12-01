@@ -433,6 +433,26 @@ export const BALANCEAMENTO = {
     bonusDefesa: 0.2,
   },
 
+  /**
+   * Eventos globais (desde a temporada 6): iguais para todos, anunciados `avisoHoras` antes. O primeiro começa no dia
+   * `primeiroDia` da temporada e os outros a cada `intervaloDias`, até `quantos`; cada um dura `duracaoHoras`. Sorteados
+   * sem repetir pela temporada (mesma semente no servidor e no site). Não ferem o pilar da sorte: valem para todos e
+   * todos sabem antes.
+   */
+  eventos: {
+    primeiroDia: 7,
+    intervaloDias: 7,
+    quantos: 2,
+    duracaoHoras: 48,
+    avisoHoras: 24,
+    efeitos: {
+      colheita: { producao: { comida: 0.25 } },
+      febre_do_ouro: { producao: { ouro: 0.25 } },
+      peste: { crescimento: -0.5 },
+      inverno: { velocidade: -0.25 },
+    },
+  },
+
   /** Herdeiro do trono: o vencedor da temporada anterior começa protegido, mas vira alvo. */
   herdeiro: {
     /** Lanceiros na cidade dele, fora da população: não comem, não marcham e não voltam se morrerem. */

@@ -11,6 +11,7 @@ export * from './cerco.ts';
 export * from './comercio.ts';
 export * from './emblema.ts';
 export * from './estruturas.ts';
+export * from './eventos.ts';
 export * from './herois.ts';
 export * from './hordas.ts';
 export * from './loja.ts';

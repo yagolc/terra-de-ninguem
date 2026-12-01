@@ -2,6 +2,7 @@ import { TIPOS_UNIDADE, monopolioComercial, totalUnidades } from '@terra/regras'
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import PainelAtaque from '../componentes/PainelAtaque';
+import AvisoEvento from '../componentes/AvisoEvento';
 import OrdemDaMarcha from '../componentes/OrdemDaMarcha';
 import PainelMovimento from '../componentes/PainelMovimento';
 import PainelTerritorio from '../componentes/PainelTerritorio';
@@ -105,6 +106,7 @@ export default function Mapa({ sessao }: { sessao: Session }) {
             {c.jogadorId === meuId ? ' (você está sem escudo)' : ' (está sem escudo)'}
           </p>
         ))}
+        <AvisoEvento agora={agora} />
         {recente && (
           <p
             role="status"

@@ -13,6 +13,7 @@ import {
 } from '@terra/regras';
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
+import AvisoEvento from '../componentes/AvisoEvento';
 import BarraRecursos from '../componentes/BarraRecursos';
 import Icone from '../componentes/Icone';
 import CartaoPredio from '../componentes/CartaoPredio';
@@ -158,6 +159,7 @@ export default function Cidade({ sessao }: { sessao: Session }) {
 
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-4 md:grid-cols-[1fr_320px]">
         <section>
+          <AvisoEvento agora={agora} className="mb-3" />
           {missoes && (
             <PainelMissoes resgatadas={missoes.resgatadas} situacao={missoes.situacao} ocupado={ocupado} onResgatar={resgatarMissao} />
           )}

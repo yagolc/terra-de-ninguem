@@ -319,6 +319,16 @@ export default function Regras() {
         </p>
       </Secao>
 
+      <Secao icone="❄️" titulo="Eventos globais">
+        <p>
+          A partir do dia {B.eventos.primeiroDia} da temporada, a cada {B.eventos.intervaloDias} dias, acontece um evento que vale para{' '}
+          <b>todos</b> por {B.eventos.duracaoHoras} h, anunciado {B.eventos.avisoHoras} h antes no alto do mapa e da cidade: colheita farta
+          (+{pct(B.eventos.efeitos.colheita.producao.comida)} de comida), febre do ouro (+{pct(B.eventos.efeitos.febre_do_ouro.producao.ouro)} de
+          ouro), peste (a população cresce {pct(-B.eventos.efeitos.peste.crescimento)} mais devagar) ou inverno (marchas que saem ficam{' '}
+          {pct(-B.eventos.efeitos.inverno.velocidade)} mais lentas). Não se repetem na mesma temporada.
+        </p>
+      </Secao>
+
       <Secao icone="☠️" titulo="Hordas bárbaras">
         <p>
           Depois da proteção de iniciante, a cada {B.hordas.intervaloHoras} h uma <b>horda bárbara</b> sai da borda do mapa contra um

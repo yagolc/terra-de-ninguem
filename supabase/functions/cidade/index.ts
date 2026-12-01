@@ -67,6 +67,7 @@ import {
   duracaoMarchaMs,
   duracaoVooMs,
   efeitosRaca,
+  efeitosGlobaisAgora,
   duracaoReconhecimentoMs,
   estradaPronta,
   habitantesLivres,
@@ -161,6 +162,11 @@ function heroiDaMarcha(c: CidadeAvancada, corpo: Record<string, unknown>, origem
   return { heroiId: heroi.id, bonusVelocidade: raca + (heroi ? bonusHeroi(heroi, 'desbravador') : 0) };
 }
 
+/** Velocidade a menos das marchas que saem durante um evento de inverno (0 fora dele). */
+function inverno(temporada: Temporada, agora: number): number {
+  return efeitosGlobaisAgora(temporada.id, temporada.inicio, agora).velocidade;
+}
+
 /** O herói sai do território e passa a viajar com a marcha recém-criada. */
 async function embarcarHeroi(tx: Transacao, heroiId: string | null, marchaId: string) {
   if (heroiId) await tx`update herois set territorio_id = null, marcha_id = ${marchaId} where id = ${heroiId}`;
@@ -213,7 +219,7 @@ async function enviarMarcha(
         estradas.map((e) => ({ territorioId: e.territorio_id, prontoEm: e.pronto_em.getTime() })).find((e) => e.territorioId === id),
         agora,
       );
-    const chegada = agora + duracaoMarchaMs(origem, destino, enviar, bonusVelocidade, multiplicadorEstrada(temEstrada(origemId), temEstrada(destinoId)));
+    const chegada = agora + duracaoMarchaMs(origem, destino, enviar, bonusVelocidade + inverno(temporada, agora), multiplicadorEstrada(temEstrada(origemId), temEstrada(destinoId)));
     const [marcha] = await tx<{ id: string }[]>`
       insert into marchas (temporada_id, jogador_id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria, partida_em, chegada_em, heroi_id)
       values (${temporada.id}, ${jogadorId}, ${origemId}, ${destinoId}, 'movimento',
@@ -235,7 +241,7 @@ async function enviarMarcha(
     });
     if (!v.ok) throw new ErroDoJogo(MENSAGENS_REFORCO[v.motivo]);
     grupo!.tropas = mapearExercito((t) => grupo!.tropas[t] - enviar[t]);
-    const chegada = agora + duracaoMarchaMs(origem, destino, enviar, efeitosRaca(c.carregada.raca).velocidade);
+    const chegada = agora + duracaoMarchaMs(origem, destino, enviar, efeitosRaca(c.carregada.raca).velocidade + inverno(temporada, agora));
     await tx`
       insert into marchas (temporada_id, jogador_id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria, partida_em, chegada_em)
       values (${temporada.id}, ${jogadorId}, ${origemId}, ${destinoId}, 'reforco',
@@ -276,7 +282,7 @@ async function enviarMarcha(
   const { heroiId, bonusVelocidade } = heroiDaMarcha(c, corpo, origemId, agora);
 
   grupo!.tropas = mapearExercito((t) => grupo!.tropas[t] - enviar[t]);
-  const chegada = agora + duracaoMarchaMs(origem, destino, enviar, bonusVelocidade);
+  const chegada = agora + duracaoMarchaMs(origem, destino, enviar, bonusVelocidade + inverno(temporada, agora));
   const [marcha] = await tx<{ id: string }[]>`
     insert into marchas (temporada_id, jogador_id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria, partida_em, chegada_em, heroi_id)
     values (${temporada.id}, ${jogadorId}, ${origemId}, ${destinoId}, ${tipo},

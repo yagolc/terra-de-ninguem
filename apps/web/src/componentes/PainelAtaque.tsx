@@ -5,6 +5,7 @@ import {
   bonusHeroi,
   duracaoMarchaMs,
   efeitosRaca,
+  efeitosGlobaisAgora,
   exercito,
   fimProtecaoIniciante,
   mapearExercito,
@@ -103,7 +104,9 @@ export default function PainelAtaque({ dados, alvoId, meuId, agora, onVoltar, on
   const comHeroi = levarHeroi && heroi?.territorioId === origemId;
   // Raça (o anão anda mais devagar) mais o herói desbravador.
   const bonusVelocidade =
-    efeitosRaca(dados.racas.get(meuId)).velocidade + (comHeroi && heroi ? bonusHeroi(heroi, 'desbravador') : 0);
+    efeitosRaca(dados.racas.get(meuId)).velocidade +
+    (comHeroi && heroi ? bonusHeroi(heroi, 'desbravador') : 0) +
+    efeitosGlobaisAgora(temporadaEmAndamento()?.id ?? '', temporadaEmAndamento()?.inicio ?? 0, agora).velocidade;
   const duracao = origem && totalUnidades(enviar) > 0 ? duracaoMarchaMs(origem, alvo, enviar, bonusVelocidade) : null;
 
   const povoado = dados.povoados.get(alvoId);

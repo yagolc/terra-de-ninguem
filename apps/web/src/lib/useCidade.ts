@@ -5,6 +5,7 @@ import {
   bonusDosPovoados,
   bonusIntendente,
   efeitosRaca,
+  efeitosGlobaisAgora,
   exercito,
   lerPontos,
   mapearExercito,
@@ -318,7 +319,10 @@ export function useCidade(jogadorId: string) {
     [salva, agora],
   );
   // Crescimento da população a mais: intendente na cidade e raça.
-  const bonusCrescimento = salva && intendente ? intendente.bonusCrescimento + efeitosRaca(salva.raca).crescimento : 0;
+  // Evento global em vigor (colheita farta, febre do ouro, peste), igual ao servidor.
+  const temporadaAberta = temporadaEmAndamento();
+  const evento = efeitosGlobaisAgora(temporadaAberta?.id ?? '', temporadaAberta?.inicio ?? 0, agora);
+  const bonusCrescimento = salva && intendente ? intendente.bonusCrescimento + efeitosRaca(salva.raca).crescimento + evento.crescimento : 0;
   const atual = useMemo(
     () =>
       salva && extras && intendente
@@ -328,7 +332,7 @@ export function useCidade(jogadorId: string) {
             obras: salva.obras,
             treinos: salva.fila,
             agora,
-            bonusTerritorios: somarRecursos(salva.bonus, intendente.bonusTerritorios, efeitosRaca(salva.raca).producao),
+            bonusTerritorios: somarRecursos(salva.bonus, intendente.bonusTerritorios, efeitosRaca(salva.raca).producao, evento.producao),
             producaoFixaHora: extras.producaoFixaHora,
             populacaoExtra: extras.populacaoExtra,
             bonusPopulacaoMaxima: extras.bonusPopulacaoMaxima,
@@ -356,7 +360,7 @@ export function useCidade(jogadorId: string) {
     acampamento: salva?.acampamento ?? null,
     // O herói também é um habitante: conta como soldado na população.
     soldados: atual ? soldadosNaConta(totalUnidades(atual.tropas), atual.treinos) + (salva?.heroi ? 1 : 0) : 0,
-    bonus: salva && intendente ? somarRecursos(salva.bonus, intendente.bonusTerritorios, efeitosRaca(salva.raca).producao) : null,
+    bonus: salva && intendente ? somarRecursos(salva.bonus, intendente.bonusTerritorios, efeitosRaca(salva.raca).producao, evento.producao) : null,
     /** Ouro das cidades livres, população a mais das vilas (só as leais), limite da raça e crescimento a mais. */
     extras: extras ? { ...extras, bonusCrescimento } : null,
     territorio: salva?.territorio ?? null,
