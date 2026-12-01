@@ -3,6 +3,7 @@
 //      | { acao: 'treinar_tropas', tipo, quantidade, territorio_id? } (territorio_id: acampamento militar onde fica pronto)
 //      | { acao: 'enviar_marcha', origem_id, destino_id, tipo: 'saque' | 'conquista' | 'movimento' | 'reforco', tropas }
 //        (reforco: defender um território de quem tem acesso militar com você) | { acao: 'retirar_reforco', territorio_id }
+//      | { acao: 'enviar_caravana', destinatario_id, recursos: { comida, madeira, ouro } } (chega 90%; precisa do Mercado)
 //      | { acao: 'ordenar_marcha', marcha_id, ordem: 'recuar' | 'desviar', destino_id? } (ordem por pombo a uma marcha sua)
 //      | { acao: 'enviar_reconhecimento', origem_id, destino_id }
 //      | { acao: 'construir_estrutura', territorio_id, tipo: 'torre' | 'palicada' | 'entreposto' | 'acampamento' }
@@ -133,6 +134,7 @@ import { salvarPerfil } from '../_compartilhado/perfil.ts';
 import { fimDoPacto, terrasParaMarchar } from '../_compartilhado/pombos.ts';
 import { recolherReforco } from '../_compartilhado/reforcos.ts';
 import { ordenarMarcha, pombosVoando } from '../_compartilhado/ordens.ts';
+import { enviarCaravana } from '../_compartilhado/caravanas.ts';
 import { acordosAtivos, romperAcordos, rotaEntreCidades } from '../_compartilhado/comercio.ts';
 import { testarAviso } from '../_compartilhado/avisos.ts';
 import { marcarPresenca } from '../_compartilhado/ausencia.ts';
@@ -913,6 +915,10 @@ async function executar(jogadorId: string, corpo: Record<string, unknown>): Prom
       case 'responder_pacto': {
         const ate = await responderPacto(tx, temporada, jogadorId, corpo, agora);
         resultado.pacto_ate = ate === null ? null : new Date(ate).toISOString();
+        break;
+      }
+      case 'enviar_caravana': {
+        resultado.chegada_em = new Date(await enviarCaravana(tx, temporada, c, corpo, agora)).toISOString();
         break;
       }
       case 'ordenar_marcha': {

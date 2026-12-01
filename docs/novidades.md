@@ -8,6 +8,7 @@ Lista das mudanças para mandar aos jogadores. Cada temporada nova ganha uma se�
 
 - **🪙 Soldo:** cada soldado recebe ouro por hora: lanceiro e arqueiro **0,3**, cavalaria **0,6**. Sem ouro, as tropas desertam aos poucos, como já acontecia sem comida. Exército grande agora pede gente no Mercado (ou acordos e trocas). A barra de recursos mostra o saldo do ouro já com o soldo.
 - **🌾 O povo come:** todo habitante, trabalhando ou não, come **0,5** de comida por hora (as tropas continuam comendo a parte delas). Sem comida, a população para de crescer. A comida que sobrava ganhou uso.
+- **📦 Caravanas:** no perfil de outro jogador, mande comida, madeira ou ouro da sua cidade para a dele. A caravana atravessa o mapa e chega com **90%** (a viagem cobra 10%); quem recebe ganha uma carta avisando. Precisa do Mercado, no máximo 2 a caminho. Serve para tributo, comprar a paz, ajudar um aliado ou pagar um resgate.
 - **⚖️ Câmbio no Mercado:** na tela Cidade, troque um recurso por outro. No Mercado 1 você dá **3 para receber 1**; a troca melhora com o nível, até **2 por 1** no Mercado 10. A sobra de comida vira ouro para o soldo e para o Centro.
 - **Terras que valem mais:** o bônus de produção de cada território subiu de 10% para **20%**.
 

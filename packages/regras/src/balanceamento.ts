@@ -279,6 +279,13 @@ export const BALANCEAMENTO = {
     acordosMaximos: 2,
   },
 
+  /**
+   * Caravanas (desde a temporada 6): mandar recursos a outro jogador. Saem da cidade e andam até a cidade dele a
+   * `velocidade` léguas por hora; chega `1 − taxa` do que saiu (limitado ao armazém de quem recebe). Pedem o Mercado e
+   * no máximo `emCaminhoMaximo` ao mesmo tempo. Servem para tributo, comprar paz, ajudar aliado, pagar resgate.
+   */
+  caravana: { velocidade: 15, taxa: 0.1, minimo: 10, emCaminhoMaximo: 2, duracaoMinimaMin: 10 },
+
   /** Estruturas dos territórios: pagas com comida e ouro, uma por território, destruídas se o território for conquistado. */
   estruturas: {
     torre: { custo: { comida: 80, madeira: 0, ouro: 40 }, tempoMin: 20 },

@@ -404,6 +404,12 @@ export default function Regras() {
           alto voa mais rápido. Ele ocupa um pombo até entregar, como uma carta. Recebida a ordem, as tropas partem de onde estavam, e
           a torre do alvo antigo deixa de vê-las.
         </p>
+        <p>
+          <b><Icone de="📦" /> Caravanas:</b> no perfil de outro jogador, mande recursos da sua cidade para a dele. A caravana anda{' '}
+          {B.caravana.velocidade} léguas por hora e chega com {pct(1 - B.caravana.taxa)} do que saiu (até o armazém dele); quem recebe ganha
+          uma carta avisando. Precisa do Mercado, e cada um tem no máximo {B.caravana.emCaminhoMaximo} a caminho. Serve para tributo,
+          comprar a paz, ajudar um aliado ou pagar um resgate.
+        </p>
       </Secao>
 
       <Secao icone="🤝" titulo="Diplomacia">

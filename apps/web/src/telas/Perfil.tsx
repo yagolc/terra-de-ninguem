@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Bandeira from '../componentes/Bandeira';
 import EditorPerfil from '../componentes/EditorPerfil';
 import PainelAvisos from '../componentes/PainelAvisos';
+import MandarCaravana from '../componentes/MandarCaravana';
 import PresentearGemas from '../componentes/PresentearGemas';
 import { temporadaEmAndamento } from '../lib/salas';
 import { RACAS_INFO } from '../lib/textos';
@@ -111,6 +112,7 @@ export default function Perfil({ jogadorId, meuId, onNomeMudou }: Props) {
             </a>
           )}
           {!meu && <PresentearGemas jogadorId={jogadorId} nome={dados.nome} />}
+          {!meu && <MandarCaravana jogadorId={jogadorId} nome={dados.nome} />}
         </div>
       </section>
 

@@ -5,7 +5,7 @@ temporada 6. Mexem no equilíbrio, por isso não entram no meio de uma temporada
 `docs/novidades.md` (seção da temporada 6) e apague daqui.
 
 Já feito para a temporada 6 (está no código, liga sozinho): todo objetivo exige o Centro da Cidade 10, e o Senhor da
-guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas); reforço aliado (item 2, migration 0044); acordo comercial com rota (5a, migration 0045); cerco opcional por sala (0046); encontro na estrada (item 8, caso simples do mesmo caminho em sentidos opostos, migration 0047; marchas desviadas por pombo não entram); ordens por pombo (item 6, migration 0048); herói por pontos com experiência (item 9, migration 0049); eventos globais (10c, sem migration: sorteados pela temporada).
+guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas); reforço aliado (item 2, migration 0044); acordo comercial com rota (5a, migration 0045); cerco opcional por sala (0046); encontro na estrada (item 8, caso simples do mesmo caminho em sentidos opostos, migration 0047; marchas desviadas por pombo não entram); ordens por pombo (item 6, migration 0048); herói por pontos com experiência (item 9, migration 0049); eventos globais (10c, sem migration: sorteados pela temporada); caravanas (5d, migration 0050; sem interceptação).
 
 ## 5. Pacote de economia: a comida ganha função e o ouro vem de negociar
 
@@ -13,12 +13,6 @@ guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042)
 a comida quase não tem uso depois do treino. O ouro é o gargalo (71/h, e mais ainda com o soldo e o Centro 10). Não há
 nenhum jeito de passar recursos de um jogador para outro. Ideia geral: **não aumentar a produção de todos**; dar uso à
 sobra e fazer o ouro extra vir da diplomacia.
-
-### 5d. Caravanas
-
-Mandar recursos a outro jogador por uma caravana que viaja pelo mapa como uma marcha, com taxa de 10%. Serve para
-tributo, comprar paz, ajudar aliado e pagar resgate de pet, combinados por carta. Extra (opcional): caravana pode ser
-interceptada por quem está em guerra com quem manda.
 
 ### 5e. Terras que valem a pena
 

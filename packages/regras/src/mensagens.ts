@@ -3,6 +3,7 @@ import type { MotivoRecusaAtaque, MotivoRecusaMovimento, MotivoRecusaReforco } f
 import type { MotivoRecusaInscricao } from './avisos.ts';
 import { BALANCEAMENTO } from './balanceamento.ts';
 import type { MotivoRecusaCambio } from './cambio.ts';
+import type { MotivoRecusaCaravana } from './caravanas.ts';
 import type { MotivoRecusaCancelamento } from './cancelamento.ts';
 import type { MotivoRecusaAcordo } from './comercio.ts';
 import type { MotivoRecusaArauto, MotivoRecusaCompra, MotivoRecusaPresente, MotivoRecusaTerminarObra } from './loja.ts';
@@ -139,6 +140,14 @@ export const MENSAGENS_REDISTRIBUIR: Record<MotivoRecusaRedistribuir, string> = 
   ferido: 'O herói está ferido.',
   em_marcha: 'O herói está em marcha: espere ele parar num território.',
   recursos_insuficientes: 'Recursos insuficientes para trocar os pontos.',
+};
+
+export const MENSAGENS_CARAVANA: Record<MotivoRecusaCaravana, string> = {
+  sem_mercado: 'Construa o Mercado para mandar caravanas.',
+  destinatario_invalido: 'Essa caravana não tem para onde ir: o jogador precisa ter cidade nesta temporada.',
+  quantidade_invalida: `Mande pelo menos ${BALANCEAMENTO.caravana.minimo} de recursos, em números inteiros.`,
+  recursos_insuficientes: 'Você não tem tudo isso no estoque.',
+  caravanas_demais: `No máximo ${BALANCEAMENTO.caravana.emCaminhoMaximo} caravanas a caminho ao mesmo tempo.`,
 };
 
 export const MENSAGENS_MISSAO: Record<MotivoRecusaMissao, string> = {

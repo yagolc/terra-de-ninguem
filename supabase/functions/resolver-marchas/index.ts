@@ -49,6 +49,7 @@ import { sql, type Transacao } from '../_compartilhado/db.ts';
 import { darExperiencia, heroiNoRelatorio, heroiNoTerritorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
 import { atualizarPlacar } from '../_compartilhado/objetivos.ts';
 import { cercoNaChegada } from '../_compartilhado/cerco.ts';
+import { resolverCaravana } from '../_compartilhado/caravanas.ts';
 import { atualizarRotasComerciais } from '../_compartilhado/comercio.ts';
 import { acessoMilitarEntre, devolverReforcosSemAcesso, donosDeReforcos } from '../_compartilhado/reforcos.ts';
 import { gravarMilicias, miliciaLocalDoTerritorio, trocarMiliciaLocal } from '../_compartilhado/milicia.ts';
@@ -67,7 +68,8 @@ type Marcha = {
   jogador_id: string;
   origem_id: string;
   destino_id: string;
-  tipo: 'saque' | 'conquista' | 'retorno' | 'movimento' | 'reconhecimento' | 'reforco';
+  tipo: 'saque' | 'conquista' | 'retorno' | 'movimento' | 'reconhecimento' | 'reforco' | 'caravana';
+  caravana_para?: string | null;
   lanceiro: number;
   arqueiro: number;
   cavalaria: number;
@@ -561,7 +563,7 @@ async function resolverMarcha(id: string): Promise<boolean> {
   return await sql.begin(async (tx) => {
     const [m] = await tx<Marcha[]>`
       select id, temporada_id, jogador_id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria,
-             saque_comida, saque_madeira, saque_ouro, heroi_id
+             saque_comida, saque_madeira, saque_ouro, heroi_id, caravana_para
         from marchas where id = ${id} and status = 'a_caminho' and chegada_em <= now()
          for update skip locked`;
     if (!m) return false;
@@ -580,6 +582,7 @@ async function resolverMarcha(id: string): Promise<boolean> {
     if (m.tipo === 'retorno' || m.tipo === 'movimento') await resolverRetorno(tx, m, agora);
     else if (m.tipo === 'reconhecimento') await resolverReconhecimento(tx, m, agora);
     else if (m.tipo === 'reforco') await resolverReforco(tx, m, agora);
+    else if (m.tipo === 'caravana') await resolverCaravana(tx, { ...m, caravana_para: m.caravana_para ?? null }, agora);
     else await resolverAtaque(tx, m, agora);
     return true;
   });

@@ -6,6 +6,7 @@ export * from './avisos.ts';
 export * from './balanceamento.ts';
 export * from './batalha.ts';
 export * from './cambio.ts';
+export * from './caravanas.ts';
 export * from './cancelamento.ts';
 export * from './cerco.ts';
 export * from './comercio.ts';

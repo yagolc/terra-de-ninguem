@@ -53,7 +53,7 @@ export type MarchaMapa = {
   id: string;
   origemId: string;
   destinoId: string;
-  tipo: 'saque' | 'conquista' | 'retorno' | 'movimento' | 'reconhecimento' | 'reforco';
+  tipo: 'saque' | 'conquista' | 'retorno' | 'movimento' | 'reconhecimento' | 'reforco' | 'caravana';
   tropas: Exercito;
   saque: Recursos;
   chegadaEm: number;
