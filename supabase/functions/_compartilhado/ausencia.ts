@@ -90,8 +90,8 @@ async function rebelar(tx: Transacao, temporadaId: string, jogadorId: string, ag
     await tx`
       insert into tropas ${tx({ temporada_id: temporadaId, territorio_id: alvo, dono_id: null, ...colunasDe(guarnicao) })}`;
   }
-  if (c.carregada.heroi?.territorioId === alvo) {
-    await posicionarHeroi(tx, c.carregada.heroi.id, { territorioId: cidadeId, marchaId: null });
+  for (const heroi of c.carregada.herois.filter((h) => h.territorioId === alvo)) {
+    await posicionarHeroi(tx, heroi.id, { territorioId: cidadeId, marchaId: null });
   }
   await salvarCidade(tx, c);
   await tx`insert into rebelioes (temporada_id, jogador_id, territorio_id) values (${temporadaId}, ${jogadorId}, ${alvo})`;

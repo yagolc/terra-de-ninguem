@@ -159,7 +159,8 @@ export type DadosMapa = {
   /** Vila ou cidade livre de cada território que tem uma. */
   povoados: Map<string, PovoadoMapa>;
   /** O herói do próprio jogador (o dos outros é secreto). */
-  heroi: Heroi | null;
+  /** Os heróis (cavaleiros) do jogador. */
+  herois: (Heroi & { id: string })[];
   /** Raça de cada jogador da temporada (pública). */
   racas: Map<string, Raca>;
   /** Vencedor da temporada anterior: o herdeiro do trono caído (coroa no mapa, cabeça a prêmio). */
@@ -378,9 +379,11 @@ async function buscarMapa(): Promise<DadosMapa | null> {
       .returns<LinhaPovoado[]>(),
     supabase
       .from('herois')
-      .select('nome, nivel, pontos, experiencia, territorio_id, marcha_id, treino_pronto_em, ferido_ate')
+      .select('id, nome, nivel, pontos, experiencia, territorio_id, marcha_id, treino_pronto_em, ferido_ate')
       .eq('temporada_id', temporada.id)
-      .maybeSingle<{
+      .order('criado_em')
+      .returns<{
+        id: string;
         nome: string;
         nivel: number;
         pontos: unknown;
@@ -389,7 +392,7 @@ async function buscarMapa(): Promise<DadosMapa | null> {
         marcha_id: string | null;
         treino_pronto_em: string | null;
         ferido_ate: string | null;
-      }>(),
+      }[]>(),
     cidadesNaTemporada(temporada.id),
     // Herdeiro do trono: o vencedor da temporada anterior desta sala.
     Promise.resolve({ data: [{ vencedor_id: salaEscolhida()?.herdeiroId ?? null }] }),
@@ -570,16 +573,17 @@ async function buscarMapa(): Promise<DadosMapa | null> {
         relogioDoObjetivo({ cumprido: true, segurandoDesde: Date.parse(r.objetivo_desde), agora: Date.now(), inicioTemporada: Date.parse(temporada.inicio) })
           .venceEm ?? 0,
     })),
-    heroi: heroi.data && {
-      nome: heroi.data.nome,
-      nivel: heroi.data.nivel,
-      pontos: lerPontos(heroi.data.pontos),
-      experiencia: heroi.data.experiencia,
-      territorioId: heroi.data.territorio_id,
-      marchaId: heroi.data.marcha_id,
-      treinoProntoEm: data(heroi.data.treino_pronto_em),
-      feridoAte: data(heroi.data.ferido_ate),
-    },
+    herois: (heroi.data ?? []).map((h) => ({
+      id: h.id,
+      nome: h.nome,
+      nivel: h.nivel,
+      pontos: lerPontos(h.pontos),
+      experiencia: h.experiencia,
+      territorioId: h.territorio_id,
+      marchaId: h.marcha_id,
+      treinoProntoEm: data(h.treino_pronto_em),
+      feridoAte: data(h.ferido_ate),
+    })),
   };
 }
 

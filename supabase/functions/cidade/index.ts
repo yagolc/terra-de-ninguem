@@ -13,7 +13,8 @@
 //      | { acao: 'cambiar', de, para, quantidade } (câmbio no Mercado: troca um recurso por outro, com perda)
 //      | { acao: 'cancelar_obra', pronto_em } | { acao: 'cancelar_treino', pronto_em } (devolvem tudo; pronto_em identifica o item)
 //      | { acao: 'melhorar_vila', territorio_id }
-//      | { acao: 'recrutar_heroi', nome } | { acao: 'treinar_heroi' } | { acao: 'ponto_heroi', atributo } | { acao: 'redistribuir_heroi' }
+//      | { acao: 'recrutar_heroi', nome } | { acao: 'treinar_heroi', heroi_id? } | { acao: 'ponto_heroi', atributo, heroi_id? } | { acao: 'redistribuir_heroi', heroi_id? }
+//        (cavaleiros: mais de um herói; sem heroi_id vale o primeiro)
 //      | { acao: 'salvar_perfil', nome, cor, cor_secundaria, padrao, emblema, descricao } (não precisa de temporada ativa)
 //      (enviar_marcha aceita com_heroi: true para levar o herói, que precisa estar livre na origem)
 //      | { acao: 'enviar_carta', destinatario_id, texto, proposta?: 'nao_agressao' | 'acesso_militar', horas_pacto? } (precisa de Pombal)
@@ -158,8 +159,12 @@ type TerritorioMarcha = { id: string; dono_id: string | null; cidade_principal: 
 function heroiDaMarcha(c: CidadeAvancada, corpo: Record<string, unknown>, origemId: string, agora: number) {
   const raca = efeitosRaca(c.carregada.raca).velocidade;
   if (corpo.com_heroi !== true) return { heroiId: null, bonusVelocidade: raca };
-  const heroi = c.carregada.heroi;
-  if (!heroi || heroi.territorioId !== origemId || !heroiDisponivel(heroi, agora)) {
+  // Com mais de um herói (cavaleiros), o site diz qual; sem `heroi_id`, vai o primeiro livre na origem.
+  const pedido = typeof corpo.heroi_id === 'string' ? corpo.heroi_id : null;
+  const heroi = c.carregada.herois.find(
+    (h) => (pedido ? h.id === pedido : true) && h.territorioId === origemId && heroiDisponivel(h, agora),
+  );
+  if (!heroi) {
     throw new ErroDoJogo('O herói precisa estar livre (sem treino e sem ferimento) no território de onde a marcha sai.');
   }
   return { heroiId: heroi.id, bonusVelocidade: raca + (heroi ? bonusHeroi(heroi, 'desbravador') : 0) };
@@ -446,7 +451,7 @@ async function resgatarMissao(tx: Transacao, temporada: Temporada, c: CidadeAvan
       territorios: linha!.territorios,
       batedores: linha!.batedores,
       construcoes: linha!.construcoes,
-      temHeroi: !!c.carregada.heroi,
+      temHeroi: c.carregada.herois.length > 0,
     },
     recursos: c.estado.recursos,
   });
@@ -456,11 +461,17 @@ async function resgatarMissao(tx: Transacao, temporada: Temporada, c: CidadeAvan
   return v.missao;
 }
 
-/** Recruta o herói do jogador na cidade (um por temporada; ocupa 1 de população). */
+/** O herói de que o comando fala (`heroi_id`); sem ele, o primeiro (o site antigo só conhecia um). */
+function heroiEscolhido(c: CidadeAvancada, corpo: Record<string, unknown>) {
+  const pedido = typeof corpo.heroi_id === 'string' ? corpo.heroi_id : null;
+  return (pedido ? c.carregada.herois.find((h) => h.id === pedido) : c.carregada.herois[0]) ?? null;
+}
+
+/** Recruta um herói na cidade (até `heroisPermitidos` pelo Quartel; cada um ocupa 1 de população). */
 async function recrutarHeroi(tx: Transacao, temporada: Temporada, c: CidadeAvancada, corpo: Record<string, unknown>) {
   if (!c.carregada.territorioId) throw new ErroDoJogo('Sua cidade não tem território nesta temporada.', 409);
   const v = verificarRecrutamento({
-    jaTemHeroi: !!c.carregada.heroi,
+    herois: c.carregada.herois.length,
     nivelQuartel: c.estado.predios.quartel,
     habitantesLivres: habitantesLivres(c.estado, soldados(c)),
     recursos: c.estado.recursos,
@@ -474,8 +485,8 @@ async function recrutarHeroi(tx: Transacao, temporada: Temporada, c: CidadeAvanc
 }
 
 /** Começa o treino do herói: o nível sobe agora, mas ele fica ocupado na cidade até o fim. */
-async function treinarHeroi(tx: Transacao, c: CidadeAvancada, agora: number): Promise<number> {
-  const heroi = c.carregada.heroi;
+async function treinarHeroi(tx: Transacao, c: CidadeAvancada, corpo: Record<string, unknown>, agora: number): Promise<number> {
+  const heroi = heroiEscolhido(c, corpo);
   const v = verificarTreinoHeroi({ heroi, recursos: c.estado.recursos, agora });
   if (!v.ok) throw new ErroDoJogo(MENSAGENS_TREINO_HEROI[v.motivo]);
   c.estado = { ...c.estado, recursos: subtrairRecursos(c.estado.recursos, v.custo) };
@@ -485,7 +496,7 @@ async function treinarHeroi(tx: Transacao, c: CidadeAvancada, agora: number): Pr
 
 /** Gasta um ponto livre do herói num atributo (nível acima do 1 = um ponto). */
 async function pontoHeroi(tx: Transacao, c: CidadeAvancada, corpo: Record<string, unknown>) {
-  const heroi = c.carregada.heroi;
+  const heroi = heroiEscolhido(c, corpo);
   const v = verificarPontoHeroi({ heroi, atributo: corpo.atributo });
   if (!v.ok) throw new ErroDoJogo(MENSAGENS_PONTO_HEROI[v.motivo]);
   await tx`update herois set pontos = ${tx.json(v.pontos)} where id = ${heroi!.id}`;
@@ -493,8 +504,8 @@ async function pontoHeroi(tx: Transacao, c: CidadeAvancada, corpo: Record<string
 }
 
 /** Devolve todos os pontos do herói para distribuir de novo: custa recursos e ele fica treinando um tempo. */
-async function redistribuirHeroi(tx: Transacao, c: CidadeAvancada, agora: number): Promise<number> {
-  const heroi = c.carregada.heroi;
+async function redistribuirHeroi(tx: Transacao, c: CidadeAvancada, corpo: Record<string, unknown>, agora: number): Promise<number> {
+  const heroi = heroiEscolhido(c, corpo);
   const v = verificarRedistribuicao({ heroi, recursos: c.estado.recursos, agora });
   if (!v.ok) throw new ErroDoJogo(MENSAGENS_REDISTRIBUIR[v.motivo]);
   c.estado = { ...c.estado, recursos: subtrairRecursos(c.estado.recursos, v.custo) };
@@ -899,11 +910,11 @@ async function executar(jogadorId: string, corpo: Record<string, unknown>): Prom
         break;
       }
       case 'redistribuir_heroi': {
-        resultado.pronto_em = new Date(await redistribuirHeroi(tx, c, agora)).toISOString();
+        resultado.pronto_em = new Date(await redistribuirHeroi(tx, c, corpo, agora)).toISOString();
         break;
       }
       case 'treinar_heroi': {
-        resultado.pronto_em = new Date(await treinarHeroi(tx, c, agora)).toISOString();
+        resultado.pronto_em = new Date(await treinarHeroi(tx, c, corpo, agora)).toISOString();
         break;
       }
       case 'enviar_carta': {

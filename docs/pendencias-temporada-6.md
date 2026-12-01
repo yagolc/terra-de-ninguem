@@ -38,13 +38,6 @@ pelo território, e bordas com cara de pergaminho; a cor do dono continua por ci
 de quê. Gerar as texturas no mesmo estilo de arte (prompts novos no guia de arte, quadradas e "repetíveis", sem
 emendas). Cuidar do desempenho no celular (uma textura por terreno, recortada pelo polígono).
 
-### 10d. Cavaleiros (pequena, depois do item 9)
-
-Com o herói por pontos (item 9), permitir **até 2 ou 3 heróis ("cavaleiros") por jogador**, cada um com nível, pontos e
-experiência próprios, para comandar frentes diferentes. Ocupam população como o herói de hoje.
-
-(Economia mais profunda, também do brainstorm, já está no item 5.)
-
 ### Reserva
 
 Se o teste da 6 mostrar o ouro apertado mesmo com câmbio e acordos, subir a produção de ouro de 4 para 5 por

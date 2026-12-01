@@ -43,7 +43,7 @@ export default function Cidade({ sessao }: { sessao: Session }) {
     territorio,
     territorios,
     meusTerritorios,
-    heroi,
+    herois,
     raca,
     guardaReal,
     missoes,
@@ -85,10 +85,11 @@ export default function Cidade({ sessao }: { sessao: Session }) {
   const trocar = (de: Recurso, para: Recurso, quantidade: number) =>
     executar({ acao: 'cambiar', de, para, quantidade }, `Troca feita no Mercado: ${RECURSOS_INFO[de].nome.toLowerCase()} por ${RECURSOS_INFO[para].nome.toLowerCase()}.`);
   const recrutar = (nome: string) => executar({ acao: 'recrutar_heroi', nome }, `${nome} se juntou a você. Cada nível novo dá um ponto.`);
-  const pontoHeroi = (atributo: Especialidade) =>
-    executar({ acao: 'ponto_heroi', atributo }, `Ponto em ${ESPECIALIDADES_INFO[atributo].nome.toLowerCase()}.`);
-  const redistribuirHeroi = () => executar({ acao: 'redistribuir_heroi' }, 'Pontos devolvidos: distribua de novo quando o treino acabar.');
-  const treinarHeroi = () => executar({ acao: 'treinar_heroi' }, 'Treino do herói começou.');
+  const pontoHeroi = (heroiId: string, atributo: Especialidade) =>
+    executar({ acao: 'ponto_heroi', heroi_id: heroiId, atributo }, `Ponto em ${ESPECIALIDADES_INFO[atributo].nome.toLowerCase()}.`);
+  const redistribuirHeroi = (heroiId: string) =>
+    executar({ acao: 'redistribuir_heroi', heroi_id: heroiId }, 'Pontos devolvidos: distribua de novo quando o treino acabar.');
+  const treinarHeroi = (heroiId: string) => executar({ acao: 'treinar_heroi', heroi_id: heroiId }, 'Treino do herói começou.');
   const cancelarObra = (prontoEm: number) =>
     executar({ acao: 'cancelar_obra', pronto_em: new Date(prontoEm).toISOString() }, 'Obra cancelada. Os recursos voltaram.');
   const terminarObra = async (prontoEm: number) => {
@@ -214,7 +215,7 @@ export default function Cidade({ sessao }: { sessao: Session }) {
             onCancelar={cancelarTreino}
           />
           <PainelHeroi
-            heroi={heroi}
+            herois={herois}
             cidade={cidade}
             cidadeTerritorioId={territorio?.id ?? null}
             nomeDoTerritorio={(id) => meusTerritorios.find((t) => t.id === id)?.nome ?? null}

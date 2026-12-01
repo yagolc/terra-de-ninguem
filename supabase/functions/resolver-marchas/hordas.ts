@@ -33,7 +33,7 @@ import {
 } from '../../../packages/regras/src/index.ts';
 import { avancarAteAgora, carregarCidade, grupoEm, salvarCidade, type CidadeAvancada } from '../_compartilhado/cidade.ts';
 import { sql, type Transacao } from '../_compartilhado/db.ts';
-import { darExperiencia, posicionarHeroi } from '../_compartilhado/herois.ts';
+import { darExperiencia, heroiQueDefende, posicionarHeroi } from '../_compartilhado/herois.ts';
 import { colunasDe } from '../_compartilhado/unidades.ts';
 import { sitiadoAte } from '../_compartilhado/cerco.ts';
 import { donosDeReforcos } from '../_compartilhado/reforcos.ts';
@@ -138,7 +138,7 @@ export async function resolverHorda(id: string): Promise<boolean> {
     const reforcos = donosReforco
       .map((jogadorId) => ({ cidade: cidades.get(jogadorId)!, tropas: { ...grupoEm(cidades.get(jogadorId)!, destino.id).tropas } }))
       .filter((r) => totalUnidades(r.tropas) > 0);
-    const heroiDefensor = defensor.carregada.heroi?.territorioId === destino.id ? defensor.carregada.heroi : null;
+    const heroiDefensor = heroiQueDefende(defensor.carregada.herois, destino.id, agora);
     const [povoado] = await tx<{ id: string; tipo: TipoPovoado; milicia: number }[]>`
       select id, tipo, milicia from povoados where territorio_id = ${destino.id} for update`;
     const cidadeLivre = povoado?.tipo === 'cidade_livre';

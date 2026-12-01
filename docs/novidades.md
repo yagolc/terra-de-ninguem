@@ -23,6 +23,7 @@ Lista das mudanças para mandar aos jogadores. Cada temporada nova ganha uma se�
 - **🎖️ Herói por pontos:** o herói não tem mais especialidade fixa. Ele começa **sem bônus**, e cada nível acima do 1 dá **um ponto** para gastar em **ataque** (+4% por ponto), **defesa** (+5%), **velocidade** (+5%), **carga** (+5%) ou **administração** (+3% de produção e crescimento), até 5 pontos em cada. Dá para misturar, por exemplo ataque e velocidade.
 - **Experiência de batalha:** o herói ganha 1 de experiência por inimigo abatido e +5 vencendo um jogador (+2 contra bárbaros e hordas). Com 10 × o nível atual, sobe um nível de graça. Perder também dá experiência pelos abatidos, mas ele volta ferido.
 - **Treino mais barato em ouro:** recrutar custa 150 de comida, 100 de madeira e 100 de ouro (eram 300 de ouro), e o treino de cada nível usa comida, madeira e ouro (do 2 ao 10, uns 4 mil de ouro, contra 15 mil antes). O treino é o caminho seguro; a guerra, o arriscado.
+- **Cavaleiros:** dá para ter mais de um herói: o Quartel 5 libera o segundo e o Quartel 9, o terceiro, cada um com nível, pontos e experiência próprios, para comandar frentes diferentes.
 - **Trocar os pontos:** custa 200 de comida, 200 de madeira e 100 de ouro e deixa o herói 2 h treinando.
 
 ### Exército e territórios

@@ -24,6 +24,16 @@ export type Heroi = {
 
 export type MotivoRecusaRecrutamento = 'ja_tem_heroi' | 'sem_quartel' | 'nome_invalido' | 'sem_populacao' | 'recursos_insuficientes';
 
+/** Quantos heróis (cavaleiros) o jogador pode ter com o Quartel neste nível. */
+export function heroisPermitidos(nivelQuartel: number): number {
+  return BALANCEAMENTO.herois.quartelPorHeroi.filter((n) => nivelQuartel >= n).length;
+}
+
+/** Nível do Quartel que libera o próximo herói (null: já tem o máximo). */
+export function quartelParaProximoHeroi(herois: number): number | null {
+  return BALANCEAMENTO.herois.quartelPorHeroi[herois] ?? null;
+}
+
 export type MotivoRecusaTreinoHeroi = 'sem_heroi' | 'nivel_maximo' | 'em_treino' | 'ferido' | 'em_marcha' | 'recursos_insuficientes';
 
 /** Pontos zerados (herói recém-recrutado). */
@@ -148,17 +158,21 @@ export function nomeHeroiValido(nome: string): boolean {
   return limpo.length >= nomeMinimo && limpo.length <= nomeMaximo && /^[\p{L}][\p{L} '-]*$/u.test(limpo);
 }
 
-/** Confere o recrutamento: um herói por temporada, com Quartel, um habitante livre e os recursos. */
+/**
+ * Confere o recrutamento: até `heroisPermitidos` heróis por temporada (pelo Quartel), com um habitante livre e os
+ * recursos. `ja_tem_heroi`: sem vaga para mais um.
+ */
 export function verificarRecrutamento(entrada: {
-  jaTemHeroi: boolean;
+  /** Heróis que o jogador já tem na temporada. */
+  herois: number;
   nivelQuartel: number;
   habitantesLivres: number;
   recursos: Recursos;
   nome: string;
 }): Verificacao<{ custo: Recursos; nome: string }, MotivoRecusaRecrutamento> {
   const config = BALANCEAMENTO.herois;
-  if (entrada.jaTemHeroi) return { ok: false, motivo: 'ja_tem_heroi' };
   if (entrada.nivelQuartel < config.nivelQuartelMinimo) return { ok: false, motivo: 'sem_quartel' };
+  if (entrada.herois >= heroisPermitidos(entrada.nivelQuartel)) return { ok: false, motivo: 'ja_tem_heroi' };
   if (!nomeHeroiValido(entrada.nome)) return { ok: false, motivo: 'nome_invalido' };
   if (entrada.habitantesLivres < 1) return { ok: false, motivo: 'sem_populacao' };
   const custo = { ...config.custoRecrutar };

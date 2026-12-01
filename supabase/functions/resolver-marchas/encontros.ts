@@ -18,7 +18,7 @@ import {
 } from '../../../packages/regras/src/index.ts';
 import { sql, type Transacao } from '../_compartilhado/db.ts';
 import { COLUNAS_TROPAS, colunasDe, tropasDaLinha } from '../_compartilhado/unidades.ts';
-import { darExperiencia, heroiDoJogador, heroiNoRelatorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
+import { darExperiencia, heroiDaMarcha as heroiDaMarchaNoBanco, heroiNoRelatorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
 
 /** Marchas que podem se encontrar: as que levam tropas para a frente (não batedores nem tropas voltando para casa). */
 const TIPOS_QUE_LUTAM = ['saque', 'conquista', 'movimento', 'reforco'];
@@ -58,8 +58,7 @@ async function emPaz(tx: Transacao, temporadaId: string, a: string, b: string): 
 
 async function heroiDaMarcha(tx: Transacao, m: MarchaNaEstrada): Promise<HeroiSalvo | null> {
   if (!m.heroi_id) return null;
-  const heroi = await heroiDoJogador(tx, m.temporada_id, m.jogador_id);
-  return heroi?.marchaId === m.id ? heroi : null;
+  return await heroiDaMarchaNoBanco(tx, m.id);
 }
 
 /**

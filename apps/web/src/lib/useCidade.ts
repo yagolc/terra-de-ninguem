@@ -62,6 +62,9 @@ export type Acampamento = { territorioId: string; nome: string; prontoEm: number
 type TerritorioDoJogador = { id: string; nome: string; terreno: Terreno; bonus_recurso: Recurso };
 type LinhaTropas = Partial<Exercito>;
 
+/** Herói do jogador com o id (as ações dizem qual herói, com mais de um). */
+export type HeroiDoJogador = Heroi & { id: string };
+
 type CidadeSalva = {
   cidade: EstadoCidade;
   obras: Obra[];
@@ -79,7 +82,8 @@ type CidadeSalva = {
   povoados: { tipo: TipoPovoado; nivel: number; lealDesde: number | null }[];
   /** Todos os territórios do jogador (o intendente fora da cidade usa o recurso de um deles). */
   meusTerritorios: TerritorioDoJogador[];
-  heroi: Heroi | null;
+  /** Os heróis (cavaleiros) do jogador, do mais antigo ao mais novo. */
+  herois: HeroiDoJogador[];
   raca: Raca | null;
   /** Lanceiros da Guarda Real (só o herdeiro do trono tem). */
   guardaReal: number;
@@ -92,6 +96,7 @@ type CidadeSalva = {
 };
 
 type LinhaHeroi = {
+  id: string;
   nome: string;
   nivel: number;
   pontos: unknown;
@@ -113,7 +118,7 @@ function converter(
   marchas: LinhaTropas[],
   comEntreposto: Set<string>,
   povoados: LinhaPovoado[],
-  heroi: LinhaHeroi | null,
+  herois: LinhaHeroi[],
   contagens: { batedores: number; construcoes: number },
   acampamento: Acampamento | null,
 ): Omit<CidadeSalva, 'acordos'> {
@@ -141,7 +146,8 @@ function converter(
     batedores: contagens.batedores,
     construcoes: contagens.construcoes,
     acampamento,
-    heroi: heroi && {
+    herois: herois.map((heroi) => ({
+      id: heroi.id,
       nome: heroi.nome,
       nivel: heroi.nivel,
       pontos: lerPontos(heroi.pontos),
@@ -150,7 +156,7 @@ function converter(
       marchaId: heroi.marcha_id,
       treinoProntoEm: lerData(heroi.treino_pronto_em),
       feridoAte: lerData(heroi.ferido_ate),
-    },
+    })),
     povoados: povoados
       .filter((p) => territorios.some((t) => t.id === p.territorio_id))
       .map((p) => ({ tipo: p.tipo, nivel: p.nivel, lealDesde: p.leal_desde ? Date.parse(p.leal_desde) : null })),
@@ -218,12 +224,13 @@ async function buscarCidade(jogadorId: string): Promise<CidadeSalva | null> {
       .select('territorio_id, tipo, nivel, leal_desde')
       .eq('temporada_id', data.temporada_id)
       .returns<LinhaPovoado[]>(),
-    // O RLS devolve só o herói do próprio jogador.
+    // O RLS devolve só os heróis do próprio jogador (cavaleiros: pode ter mais de um).
     supabase
       .from('herois')
-      .select('nome, nivel, pontos, experiencia, territorio_id, marcha_id, treino_pronto_em, ferido_ate')
+      .select('id, nome, nivel, pontos, experiencia, territorio_id, marcha_id, treino_pronto_em, ferido_ate')
       .eq('temporada_id', data.temporada_id)
-      .maybeSingle<LinhaHeroi>(),
+      .order('criado_em')
+      .returns<LinhaHeroi[]>(),
     // Para as missões de início: batedores mandados e estruturas ou estradas feitas (prontas ou em obra).
     supabase
       .from('marchas')
@@ -251,7 +258,7 @@ async function buscarCidade(jogadorId: string): Promise<CidadeSalva | null> {
   const acordos = ((linhasAcordos ?? []) as { jogador_a: string; jogador_b: string; ate: string; renda_hora: number | null; rota_ativa: boolean }[])
     .filter((a) => a.rota_ativa && (a.jogador_a === jogadorId || a.jogador_b === jogadorId))
     .map((a) => ({ ate: Date.parse(a.ate), rendaHora: Number(a.renda_hora ?? 0) }));
-  const convertida = converter(data, territorios.data, tropas.data, marchas.data, comEntreposto, povoados.data, heroi.data, {
+  const convertida = converter(data, territorios.data, tropas.data, marchas.data, comEntreposto, povoados.data, heroi.data ?? [], {
     batedores: batedores.count ?? 0,
     construcoes: (estruturas.count ?? 0) + (estradas.count ?? 0),
   }, acampamento.data
@@ -306,16 +313,23 @@ export function useCidade(jogadorId: string) {
         : null,
     [salva, agora],
   );
-  // Herói intendente: soma ao bônus dos territórios e, na cidade, ao crescimento da população.
+  // Administração dos heróis: soma ao bônus dos territórios e, na cidade, ao crescimento da população (todos somados).
   const intendente = useMemo(
     () =>
       salva
-        ? bonusIntendente({
-            heroi: salva.heroi,
-            cidadeTerritorioId: salva.territorio?.id ?? null,
-            recursoDoTerritorio: new Map(salva.meusTerritorios.map((t) => [t.id, t.bonus_recurso])),
-            agora,
-          })
+        ? salva.herois
+            .map((heroi) =>
+              bonusIntendente({
+                heroi,
+                cidadeTerritorioId: salva.territorio?.id ?? null,
+                recursoDoTerritorio: new Map(salva.meusTerritorios.map((t) => [t.id, t.bonus_recurso])),
+                agora,
+              }),
+            )
+            .reduce(
+              (soma, b) => ({ bonusTerritorios: somarRecursos(soma.bonusTerritorios, b.bonusTerritorios), bonusCrescimento: soma.bonusCrescimento + b.bonusCrescimento }),
+              { bonusTerritorios: { comida: 0, madeira: 0, ouro: 0 }, bonusCrescimento: 0 },
+            )
         : null,
     [salva, agora],
   );
@@ -360,14 +374,14 @@ export function useCidade(jogadorId: string) {
     fila: atual?.treinos ?? [],
     acampamento: salva?.acampamento ?? null,
     // O herói também é um habitante: conta como soldado na população.
-    soldados: atual ? soldadosNaConta(totalUnidades(atual.tropas), atual.treinos) + (salva?.heroi ? 1 : 0) : 0,
+    soldados: atual ? soldadosNaConta(totalUnidades(atual.tropas), atual.treinos) + (salva?.herois.length ?? 0) : 0,
     bonus: salva && intendente ? somarRecursos(salva.bonus, intendente.bonusTerritorios, efeitosRaca(salva.raca).producao, evento.producao) : null,
     /** Ouro das cidades livres, população a mais das vilas (só as leais), limite da raça e crescimento a mais. */
     extras: extras ? { ...extras, bonusCrescimento } : null,
     territorio: salva?.territorio ?? null,
     territorios: salva?.territorios ?? 0,
     meusTerritorios: salva?.meusTerritorios ?? [],
-    heroi: salva?.heroi ?? null,
+    herois: salva?.herois ?? [],
     raca: salva?.raca ?? null,
     guardaReal: salva?.guardaReal ?? 0,
     /** Missões de início: as já resgatadas e a situação que diz quais estão cumpridas. */
@@ -381,7 +395,7 @@ export function useCidade(jogadorId: string) {
               territorios: salva.territorios,
               batedores: salva.batedores,
               construcoes: salva.construcoes,
-              temHeroi: !!salva.heroi,
+              temHeroi: (salva.herois.length ?? 0) > 0,
             } satisfies SituacaoMissoes,
           }
         : null,

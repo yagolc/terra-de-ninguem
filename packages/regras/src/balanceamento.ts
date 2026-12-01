@@ -410,6 +410,12 @@ export const BALANCEAMENTO = {
     nivelQuartelMinimo: 1,
     nivelMaximo: 10,
     /**
+     * Cavaleiros (desde a temporada 6): mais de um herói por jogador, para comandar frentes diferentes. Cada número da
+     * lista é o nível do Quartel que libera mais um (1 herói no Quartel 1, 2 no 5, 3 no 9). Cada um ocupa 1 de
+     * população e tem nível, pontos e experiência próprios.
+     */
+    quartelPorHeroi: [1, 5, 9],
+    /**
      * Herói por pontos (desde a temporada 6): começa sem bônus e cada nível acima do 1 dá um ponto para um atributo,
      * até `pontosMaximosPorAtributo` em cada. Bônus por ponto: ataque (nas marchas em que ele vai), defesa (no território
      * onde está), velocidade (marchas), carga (saque) e administração (produção e crescimento na cidade; noutro

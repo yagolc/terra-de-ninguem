@@ -46,7 +46,7 @@ import {
 } from '../../../packages/regras/src/index.ts';
 import { avancarAteAgora, carregarCidade, grupoEm, salvarCidade, type CidadeAvancada } from '../_compartilhado/cidade.ts';
 import { sql, type Transacao } from '../_compartilhado/db.ts';
-import { darExperiencia, heroiNoRelatorio, heroiNoTerritorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
+import { darExperiencia, heroiNoRelatorio, heroiNoTerritorio, heroiQueDefende, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
 import { atualizarPlacar } from '../_compartilhado/objetivos.ts';
 import { cercoNaChegada } from '../_compartilhado/cerco.ts';
 import { COLUNAS_TROPAS, SOMAS_POR_TIPO, colunasDe, tropasDaLinha, type LinhaTropas } from '../_compartilhado/unidades.ts';
@@ -180,7 +180,7 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
   for (const id of [...new Set(ids)]) cidades.set(id, avancarAteAgora(await carregarCidade(tx, m.temporada_id, id), agora));
   const atacante = cidades.get(m.jogador_id)!;
   // Herói que veio na marcha (comandante ataca mais, saqueador carrega mais).
-  const heroiAtacante = atacante.carregada.heroi?.marchaId === m.id ? atacante.carregada.heroi : null;
+  const heroiAtacante = atacante.carregada.herois.find((h) => h.marchaId === m.id) ?? null;
   // Se o alvo virou do próprio atacante enquanto a marcha andava (ex.: conquista anterior), vira reforço.
   if (destino.dono_id === m.jogador_id) {
     grupoEm(atacante, destino.id).tropas = somarExercitos(grupoEm(atacante, destino.id).tropas, atacanteDaMarcha);
@@ -221,7 +221,8 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
   }
   const defensor = destino.dono_id ? cidades.get(destino.dono_id)! : null;
   // Herói do dono parado no território atacado (castelão defende mais, se estiver livre).
-  const heroiDefensor = defensor?.carregada.heroi?.territorioId === destino.id ? defensor.carregada.heroi : null;
+  // Herói do dono parado no território: com mais de um ali, defende o de mais defesa.
+  const heroiDefensor = defensor ? heroiQueDefende(defensor.carregada.herois, destino.id, agora) : null;
   // Bônus somados: herói (comandante, saqueador, castelão) e raça de cada lado (orc ataca e carrega mais...).
   const racaAtacante = efeitosRaca(atacante.carregada.raca);
   const bonusAtaque = racaAtacante.ataque + (heroiAtacante ? bonusHeroi(heroiAtacante, 'comandante') : 0);
@@ -576,8 +577,8 @@ async function resolverRetorno(tx: Transacao, m: Marcha, agora: number) {
   }
   const saque = { comida: m.saque_comida, madeira: m.saque_madeira, ouro: m.saque_ouro };
   c.estado = { ...c.estado, recursos: receberSaque(c.estado.recursos, saque, c.estado.predios.armazem) };
-  if (c.carregada.heroi?.marchaId === m.id) {
-    await posicionarHeroi(tx, c.carregada.heroi.id, { territorioId: destino, marchaId: null });
+  for (const heroi of c.carregada.herois.filter((h) => h.marchaId === m.id)) {
+    await posicionarHeroi(tx, heroi.id, { territorioId: destino, marchaId: null });
   }
   await salvarCidade(tx, c);
   await concluir(tx, m.id);

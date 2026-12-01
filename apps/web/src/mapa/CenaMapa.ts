@@ -425,8 +425,7 @@ export class CenaMapa extends Phaser.Scene {
     // Povoado no canto esquerdo: vila (borda clara) ou cidade livre (borda dourada, maior). Vila neutra
     // recém-saqueada aparece apagada até o estoque voltar a encher.
     // Herói do próprio jogador (só ele vê): medalha embaixo, à direita do nome.
-    const heroi = this.opcoes.dados.heroi;
-    if (heroi?.territorioId === t.id) {
+    if (this.opcoes.dados.herois.some((h) => h.territorioId === t.id)) {
       const [hx, hy] = [x + 30, y + 20];
       const g = this.camadaBandeiras!;
       g.fillStyle(0x1c1410, 0.9);

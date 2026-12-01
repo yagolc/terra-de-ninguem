@@ -1,6 +1,6 @@
 // Ler e mover o herói de um jogador. Usado pela função `cidade` (recrutar, treinar, marchar) e pela
 // `resolver-marchas` (batalhas, voltas e batedores). Tudo dentro da transação de quem chama.
-import { atributoPrincipal, experienciaDaBatalha, ganharExperiencia, lerPontos, type Heroi } from '../../../packages/regras/src/index.ts';
+import { atributoPrincipal, bonusSeDisponivel, experienciaDaBatalha, ganharExperiencia, lerPontos, type Heroi } from '../../../packages/regras/src/index.ts';
 import type { Transacao } from './db.ts';
 
 export type HeroiSalvo = Heroi & { id: string; jogadorId: string };
@@ -34,11 +34,31 @@ function converter(l: LinhaHeroi | undefined): HeroiSalvo | null {
   };
 }
 
-/** O herói do jogador na temporada (travado até o fim da transação), ou null. */
-export async function heroiDoJogador(tx: Transacao, temporadaId: string, jogadorId: string): Promise<HeroiSalvo | null> {
-  const [linha] = await tx<LinhaHeroi[]>`
+/** Os heróis (cavaleiros) do jogador na temporada, do mais antigo ao mais novo, travados até o fim da transação. */
+export async function heroisDoJogador(tx: Transacao, temporadaId: string, jogadorId: string): Promise<HeroiSalvo[]> {
+  const linhas = await tx<LinhaHeroi[]>`
     select id, jogador_id, nome, nivel, pontos, experiencia, territorio_id, marcha_id, treino_pronto_em, ferido_ate
       from herois where temporada_id = ${temporadaId} and jogador_id = ${jogadorId}
+     order by criado_em, id
+       for update`;
+  return linhas.map((l) => converter(l)!);
+}
+
+/**
+ * Herói do dono parado no território que defende numa batalha: com mais de um ali (cavaleiros), o de mais defesa
+ * entre os disponíveis; senão o primeiro (ferido ou treinando, ele não dá bônus, mas está lá).
+ */
+export function heroiQueDefende(herois: readonly HeroiSalvo[], territorioId: string, agora: number): HeroiSalvo | null {
+  const aqui = herois.filter((h) => h.territorioId === territorioId);
+  if (aqui.length === 0) return null;
+  return [...aqui].sort((a, b) => bonusSeDisponivel(b, 'castelao', agora) - bonusSeDisponivel(a, 'castelao', agora))[0]!;
+}
+
+/** O herói que viaja numa marcha (travado), ou null. */
+export async function heroiDaMarcha(tx: Transacao, marchaId: string): Promise<HeroiSalvo | null> {
+  const [linha] = await tx<LinhaHeroi[]>`
+    select id, jogador_id, nome, nivel, pontos, experiencia, territorio_id, marcha_id, treino_pronto_em, ferido_ate
+      from herois where marcha_id = ${marchaId}
        for update`;
   return converter(linha);
 }

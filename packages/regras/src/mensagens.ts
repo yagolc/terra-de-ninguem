@@ -176,7 +176,7 @@ export const MENSAGENS_VILA: Record<MotivoRecusaVila, string> = {
 };
 
 export const MENSAGENS_RECRUTAMENTO: Record<MotivoRecusaRecrutamento, string> = {
-  ja_tem_heroi: 'Você já tem um herói nesta temporada.',
+  ja_tem_heroi: `Sem vaga para outro herói: o Quartel ${BALANCEAMENTO.herois.quartelPorHeroi.slice(1).join(' e o ')} liberam mais um cada.`,
   sem_quartel: 'Construa o Quartel para recrutar um herói.',
   nome_invalido: 'O nome precisa ter de 2 a 20 letras.',
   sem_populacao: 'Falta um habitante livre para virar herói.',

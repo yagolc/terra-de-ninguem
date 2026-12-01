@@ -9,6 +9,8 @@ import {
   experienciaParaSubir,
   heroiEmTreino,
   heroiFerido,
+  heroisPermitidos,
+  quartelParaProximoHeroi,
   nomeHeroiValido,
   pontosLivres,
   tempoTreinoHeroiMs,
@@ -26,7 +28,8 @@ import Ilustracao from './Ilustracao';
 import Icone from './Icone';
 
 type Props = {
-  heroi: Heroi | null;
+  /** Os heróis (cavaleiros) do jogador. */
+  herois: readonly (Heroi & { id: string })[];
   cidade: EstadoCidade;
   /** Território da cidade principal. */
   cidadeTerritorioId: string | null;
@@ -36,6 +39,13 @@ type Props = {
   agora: number;
   ocupado: boolean;
   onRecrutar: (nome: string) => void;
+  onTreinar: (heroiId: string) => void;
+  onPonto: (heroiId: string, atributo: Especialidade) => void;
+  onRedistribuir: (heroiId: string) => void;
+};
+
+type PropsDoHeroi = Omit<Props, 'onTreinar' | 'onPonto' | 'onRedistribuir'> & {
+  heroi: Heroi;
   onTreinar: () => void;
   onPonto: (atributo: Especialidade) => void;
   onRedistribuir: () => void;
@@ -44,14 +54,40 @@ type Props = {
 const H = BALANCEAMENTO.herois;
 const pct = (fracao: number) => `+${Math.round(fracao * 100)}%`;
 
-/** Herói do jogador: recrutar (só o nome) ou ver nível, experiência, pontos, onde está, treinar e trocar pontos. */
+/**
+ * Heróis do jogador (cavaleiros: 1 no Quartel 1, 2 no 5, 3 no 9): cada um com nível, experiência, pontos, onde está,
+ * treino e troca de pontos; e o recrutamento enquanto houver vaga.
+ */
 export default function PainelHeroi(props: Props) {
+  const permitidos = heroisPermitidos(props.cidade.predios.quartel);
+  const proximo = quartelParaProximoHeroi(props.herois.length);
   return (
-    <section className="rounded-xl border border-couro bg-carvao/90 p-4">
-      <h2 className="mb-3 font-titulo text-lg text-ouro">
-        <Icone de="🎖️" /> Herói
+    <section className="space-y-4 rounded-xl border border-couro bg-carvao/90 p-4">
+      <h2 className="font-titulo text-lg text-ouro">
+        <Icone de="🎖️" /> {props.herois.length > 1 ? 'Heróis' : 'Herói'}
       </h2>
-      {props.heroi ? <Status {...props} heroi={props.heroi} /> : <Recrutar {...props} />}
+      {props.herois.map((heroi, i) => (
+        <div key={heroi.id} className={i > 0 ? 'border-t border-couro/60 pt-3' : ''}>
+          <Status
+            {...props}
+            heroi={heroi}
+            onTreinar={() => props.onTreinar(heroi.id)}
+            onPonto={(atributo) => props.onPonto(heroi.id, atributo)}
+            onRedistribuir={() => props.onRedistribuir(heroi.id)}
+          />
+        </div>
+      ))}
+      {props.herois.length < permitidos ? (
+        <div className={props.herois.length > 0 ? 'border-t border-couro/60 pt-3' : ''}>
+          {props.herois.length > 0 && <p className="mb-2 text-sm font-semibold">Recrutar mais um cavaleiro</p>}
+          <Recrutar {...props} />
+        </div>
+      ) : (
+        proximo !== null &&
+        props.herois.length > 0 && (
+          <p className="text-xs text-pergaminho-escuro">O Quartel {proximo} libera mais um herói, para comandar outra frente.</p>
+        )
+      )}
     </section>
   );
 }
@@ -104,7 +140,7 @@ function Status({
   onTreinar,
   onPonto,
   onRedistribuir,
-}: Props & { heroi: Heroi }) {
+}: PropsDoHeroi) {
   const emTreino = heroiEmTreino(heroi, agora);
   const ferido = heroiFerido(heroi, agora);
   const onde =

@@ -76,7 +76,7 @@ export default function PainelAtaque({ dados, alvoId, meuId, agora, onVoltar, on
   const [origemId, setOrigemId] = useState(origens[0]?.id ?? '');
   const [enviar, setEnviar] = useState<Exercito>(exercito());
   const [enviando, setEnviando] = useState<TipoAtaque | null>(null);
-  const [levarHeroi, setLevarHeroi] = useState(false);
+  const [heroiId, setHeroiId] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
   const origem = dados.territorios.find((t) => t.id === origemId);
@@ -101,8 +101,8 @@ export default function PainelAtaque({ dados, alvoId, meuId, agora, onVoltar, on
     escudoDoAlvoAte: alvo.dono_id ? (dados.escudos.get(alvo.dono_id) ?? null) : null,
     agora,
   });
-  const heroi = dados.heroi;
-  const comHeroi = levarHeroi && heroi?.territorioId === origemId;
+  const heroi = dados.herois.find((h) => h.id === heroiId && h.territorioId === origemId) ?? null;
+  const comHeroi = !!heroi;
   // Raça (o anão anda mais devagar) mais o herói desbravador.
   const bonusVelocidade =
     efeitosRaca(dados.racas.get(meuId)).velocidade +
@@ -135,6 +135,7 @@ export default function PainelAtaque({ dados, alvoId, meuId, agora, onVoltar, on
         tipo,
         tropas: enviar,
         com_heroi: comHeroi,
+        heroi_id: comHeroi ? heroi?.id : undefined,
       });
       onEnviado(
         `${tipo === 'saque' ? '💰 Saque' : '🚩 Conquista'}: tropas a caminho de ${alvo.nome}. O relatório chega quando a batalha acontecer.`,
@@ -257,7 +258,7 @@ export default function PainelAtaque({ dados, alvoId, meuId, agora, onVoltar, on
             Mandar todas
           </button>
 
-          <OpcaoHeroi heroi={heroi} origemId={origemId} agora={agora} marcado={levarHeroi} onMudar={setLevarHeroi} />
+          <OpcaoHeroi herois={dados.herois} origemId={origemId} agora={agora} escolhido={heroiId} onEscolher={setHeroiId} />
 
           {duracao !== null && (
             <p className="rounded-lg bg-noite/60 px-3 py-2 text-sm">

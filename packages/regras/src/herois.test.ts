@@ -46,7 +46,7 @@ const heroi = (mudancas: Partial<Heroi> = {}): Heroi => ({
 describe('recrutar', () => {
   const recrutar = (mudancas: Partial<Parameters<typeof verificarRecrutamento>[0]> = {}) =>
     verificarRecrutamento({
-      jaTemHeroi: false,
+      herois: 0,
       nivelQuartel: 1,
       habitantesLivres: 3,
       recursos: RICO,
@@ -59,7 +59,11 @@ describe('recrutar', () => {
   });
 
   it('recusa com os motivos certos', () => {
-    expect(recrutar({ jaTemHeroi: true })).toEqual({ ok: false, motivo: 'ja_tem_heroi' });
+    expect(recrutar({ herois: 1 })).toEqual({ ok: false, motivo: 'ja_tem_heroi' });
+    // Cavaleiros: o Quartel 5 libera o segundo herói e o 9, o terceiro.
+    expect(recrutar({ herois: 1, nivelQuartel: 5 }).ok).toBe(true);
+    expect(recrutar({ herois: 2, nivelQuartel: 5 })).toEqual({ ok: false, motivo: 'ja_tem_heroi' });
+    expect(recrutar({ herois: 2, nivelQuartel: 9 }).ok).toBe(true);
     expect(recrutar({ nivelQuartel: 0 })).toEqual({ ok: false, motivo: 'sem_quartel' });
     expect(recrutar({ nome: 'X' })).toEqual({ ok: false, motivo: 'nome_invalido' });
     expect(recrutar({ habitantesLivres: 0 })).toEqual({ ok: false, motivo: 'sem_populacao' });

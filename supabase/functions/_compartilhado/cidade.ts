@@ -38,7 +38,7 @@ import {
 import type { Transacao } from './db.ts';
 import { rendaDosAcordos } from './comercio.ts';
 import { COLUNAS_TROPAS, SOMAS_POR_TIPO, colunasDe, tropasDaLinha, type LinhaTropas } from './unidades.ts';
-import { heroiDoJogador, type HeroiSalvo } from './herois.ts';
+import { heroisDoJogador, type HeroiSalvo } from './herois.ts';
 import { ErroDoJogo } from './http.ts';
 import { gravarNomeJogador } from './nome.ts';
 
@@ -196,7 +196,8 @@ export type CidadeCarregada = {
   /** Limite das casas a mais (raça humana). */
   bonusPopulacaoMaxima: number;
   /** O herói do jogador (travado), se ele já recrutou um. Ocupa 1 de população. */
-  heroi: HeroiSalvo | null;
+  /** Os heróis (cavaleiros) do jogador, do mais antigo ao mais novo. */
+  herois: HeroiSalvo[];
   /** Raça da temporada (null nas cidades de temporadas antigas). */
   raca: Raca | null;
   /** Lanceiros da Guarda Real que defendem a cidade (só o herdeiro do trono tem). */
@@ -254,14 +255,15 @@ export async function carregarCidade(tx: Transacao, temporadaId: string, jogador
   const [temporadaDaCidade] = await tx<{ inicio: Date }[]>`select inicio from temporadas where id = ${temporadaId}`;
   const evento = efeitosGlobaisAgora(temporadaId, temporadaDaCidade?.inicio.getTime() ?? 0, Date.now());
 
-  // Herói intendente: produção (e crescimento, na cidade) a mais onde ele está.
-  const heroi = await heroiDoJogador(tx, temporadaId, jogadorId);
-  const intendente = bonusIntendente({
-    heroi,
-    cidadeTerritorioId: linha.territorio_id,
-    recursoDoTerritorio: new Map(territorios.map((t) => [t.id, t.bonus_recurso])),
-    agora: Date.now(),
-  });
+  // Administração dos heróis: produção (e crescimento, na cidade) a mais onde cada um está, somadas.
+  const herois = await heroisDoJogador(tx, temporadaId, jogadorId);
+  const recursoDoTerritorio = new Map(territorios.map((t) => [t.id, t.bonus_recurso]));
+  const intendente = herois
+    .map((heroi) => bonusIntendente({ heroi, cidadeTerritorioId: linha.territorio_id, recursoDoTerritorio, agora: Date.now() }))
+    .reduce(
+      (soma, b) => ({ bonusTerritorios: somarRecursos(soma.bonusTerritorios, b.bonusTerritorios), bonusCrescimento: soma.bonusCrescimento + b.bonusCrescimento }),
+      { bonusTerritorios: { comida: 0, madeira: 0, ouro: 0 }, bonusCrescimento: 0 },
+    );
 
   const linhasPredios = await tx<{ tipo: TipoPredio; nivel: number }[]>`select tipo, nivel from predios where cidade_id = ${linha.id}`;
   const predios = Object.fromEntries(TIPOS_PREDIO.map((tipo) => [tipo, 0])) as EstadoCidade['predios'];
@@ -308,7 +310,7 @@ export async function carregarCidade(tx: Transacao, temporadaId: string, jogador
     populacaoExtra: bonusPovoados.populacaoExtra,
     bonusCrescimento: intendente.bonusCrescimento + efeitosRaca(linha.raca).crescimento + evento.crescimento,
     bonusPopulacaoMaxima: efeitosRaca(linha.raca).populacaoMaxima,
-    heroi,
+    herois,
     raca: linha.raca,
     guardaReal: linha.guarda_real,
     grupos: linhasTropas.map((t) => ({
@@ -400,7 +402,7 @@ export function grupoEm(c: CidadeAvancada, territorioId: string): GrupoTropas {
 /** Soldados para a conta da população: paradas, em marcha e em treino. */
 /** Soldados para a conta da população: tropas, lotes em treino e o herói (que também é um habitante). */
 export function soldados(c: CidadeAvancada): number {
-  return soldadosNaConta(totalUnidades(c.tropasTotais), c.fila) + (c.carregada.heroi ? 1 : 0);
+  return soldadosNaConta(totalUnidades(c.tropasTotais), c.fila) + c.carregada.herois.length;
 }
 
 /** Grava cidade, prédios, tropas, obras e fila de treino. */

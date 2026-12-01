@@ -55,7 +55,7 @@ export default function PainelMovimento({ dados, origemId, meuId, agora, onVolta
   const [destinoId, setDestinoId] = useState(destinos.find((t) => t.cidade_principal)?.id ?? destinos[0]?.id ?? '');
   const [enviar, setEnviar] = useState<Exercito>(exercito());
   const [enviando, setEnviando] = useState(false);
-  const [levarHeroi, setLevarHeroi] = useState(false);
+  const [heroiId, setHeroiId] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
   const destino = dados.territorios.find((t) => t.id === destinoId);
@@ -82,8 +82,8 @@ export default function PainelMovimento({ dados, origemId, meuId, agora, onVolta
     : reforco
       ? MENSAGENS_REFORCO[verificacao.motivo as keyof typeof MENSAGENS_REFORCO]
       : MENSAGENS_MOVIMENTO[verificacao.motivo as keyof typeof MENSAGENS_MOVIMENTO];
-  const heroi = dados.heroi;
-  const comHeroi = !reforco && levarHeroi && heroi?.territorioId === origemId;
+  const heroi = dados.herois.find((h) => h.id === heroiId && h.territorioId === origemId) ?? null;
+  const comHeroi = !reforco && !!heroi;
   // Raça (o anão anda mais devagar) mais o herói desbravador.
   const bonusVelocidade =
     efeitosRaca(dados.racas.get(meuId)).velocidade +
@@ -107,6 +107,7 @@ export default function PainelMovimento({ dados, origemId, meuId, agora, onVolta
         tipo: reforco ? 'reforco' : 'movimento',
         tropas: enviar,
         com_heroi: comHeroi,
+        heroi_id: comHeroi ? heroi?.id : undefined,
       });
       onEnviado(reforco ? `Reforço a caminho de ${destino?.nome}, para defender ao lado de ${nomeDoDono(destino?.dono_id ?? null)}.` : `Tropas a caminho de ${destino?.nome}.`);
     } catch (e) {
@@ -200,7 +201,7 @@ export default function PainelMovimento({ dados, origemId, meuId, agora, onVolta
               acabar. Dá para chamá-las de volta antes no painel do território. O herói não vai em reforço.
             </p>
           ) : (
-            <OpcaoHeroi heroi={heroi} origemId={origemId} agora={agora} marcado={levarHeroi} onMudar={setLevarHeroi} />
+            <OpcaoHeroi herois={dados.herois} origemId={origemId} agora={agora} escolhido={heroiId} onEscolher={setHeroiId} />
           )}
 
           {duracao !== null && (
