@@ -7,6 +7,7 @@
 //      | { acao: 'destruir_estrutura', territorio_id } (sem devolver nada; abre espaço para outra)
 //      | { acao: 'construir_estrada', territorio_id }
 //      | { acao: 'resgatar_missao', missao }
+//      | { acao: 'cambiar', de, para, quantidade } (câmbio no Mercado: troca um recurso por outro, com perda)
 //      | { acao: 'cancelar_obra', pronto_em } | { acao: 'cancelar_treino', pronto_em } (devolvem tudo; pronto_em identifica o item)
 //      | { acao: 'melhorar_vila', territorio_id }
 //      | { acao: 'recrutar_heroi', nome, especialidade } | { acao: 'treinar_heroi' }
@@ -30,6 +31,7 @@
 // Publicar com: npx supabase functions deploy cidade --no-verify-jwt (o token é validado no código).
 import {
   MENSAGENS_ALOCACAO,
+  MENSAGENS_CAMBIO,
   MENSAGENS_ATAQUE,
   MENSAGENS_CARTA,
   MENSAGENS_DESTRUICAO,
@@ -73,6 +75,7 @@ import {
   totalUnidades,
   BALANCEAMENTO,
   verificarAlocacao,
+  verificarCambio,
   verificarAtaque,
   verificarCarta,
   verificarDestruicaoEstrutura,
@@ -728,6 +731,13 @@ async function executar(jogadorId: string, corpo: Record<string, unknown>): Prom
         if (!v.ok) throw new ErroDoJogo(MENSAGENS_CANCELAMENTO[v.motivo]);
         c.fila = v.fila;
         c.estado = { ...c.estado, recursos: somarRecursos(c.estado.recursos, v.devolver) };
+        break;
+      }
+      case 'cambiar': {
+        const v = verificarCambio({ cidade: c.estado, de: String(corpo.de ?? ''), para: String(corpo.para ?? ''), quantidade: Number(corpo.quantidade) });
+        if (!v.ok) throw new ErroDoJogo(MENSAGENS_CAMBIO[v.motivo]);
+        c.estado = { ...c.estado, recursos: somarRecursos(subtrairRecursos(c.estado.recursos, v.gasta), v.recebe) };
+        resultado.recebe = v.recebe;
         break;
       }
       case 'alocar_trabalhadores': {

@@ -33,6 +33,8 @@ type ConfigUnidade = {
   custo: Recursos;
   tempoTreinoSeg: number;
   consumoComidaHora: number;
+  /** Soldo: ouro que cada unidade custa por hora (desde a temporada 6). Sem ouro, desertam como sem comida. */
+  soldoOuroHora: number;
 };
 
 export const BALANCEAMENTO = {
@@ -91,21 +93,37 @@ export const BALANCEAMENTO = {
     protecaoPorNivel: 100,
   },
 
-  /** Fração por hora do excedente de tropas (o que a comida não sustenta) que deserta. */
+  /** Fração por hora do excedente de tropas (o que a comida ou o ouro do soldo não sustentam) que deserta. */
   desercaoHora: 0.1,
+
+  /**
+   * Comida que cada habitante (trabalhador, soldado ou livre) come por hora, além do consumo das tropas (desde a
+   * temporada 6). Sem comida, a população para de crescer e as tropas desertam.
+   */
+  comidaPorHabitanteHora: 0.5,
+
+  /**
+   * Câmbio no Mercado (desde a temporada 6): troca um recurso por outro dando `taxaNivel1` para receber 1 no Mercado
+   * 1, melhorando em linha reta até `taxaNivel10` no Mercado 10. `minimo`: menor quantidade por troca.
+   */
+  cambio: {
+    taxaNivel1: 3,
+    taxaNivel10: 2,
+    minimo: 10,
+  },
 
   unidades: {
     lanceiro: {
       ataque: 10, defesa: 15, velocidade: 20, carga: 20,
-      custo: { comida: 30, madeira: 20, ouro: 0 }, tempoTreinoSeg: 60, consumoComidaHora: 1,
+      custo: { comida: 30, madeira: 20, ouro: 0 }, tempoTreinoSeg: 60, consumoComidaHora: 1, soldoOuroHora: 0.3,
     },
     arqueiro: {
       ataque: 15, defesa: 10, velocidade: 20, carga: 10,
-      custo: { comida: 30, madeira: 30, ouro: 5 }, tempoTreinoSeg: 90, consumoComidaHora: 1,
+      custo: { comida: 30, madeira: 30, ouro: 5 }, tempoTreinoSeg: 90, consumoComidaHora: 1, soldoOuroHora: 0.3,
     },
     cavalaria: {
       ataque: 20, defesa: 12, velocidade: 40, carga: 40,
-      custo: { comida: 60, madeira: 20, ouro: 25 }, tempoTreinoSeg: 150, consumoComidaHora: 2,
+      custo: { comida: 60, madeira: 20, ouro: 25 }, tempoTreinoSeg: 150, consumoComidaHora: 2, soldoOuroHora: 0.6,
     },
   } satisfies Record<TipoUnidade, ConfigUnidade>,
 
@@ -456,8 +474,8 @@ export const BALANCEAMENTO = {
     barreiras: { fracaoEntreRegioes: 0.5, vizinhosMinimos: 2 },
     /** Com pelo menos esse número de territórios, o mapa tem 6 regiões; abaixo, 5. */
     territoriosPara6Regioes: 24,
-    /** Bônus de produção de cada território no recurso ligado ao terreno (0,1 = +10%). */
-    bonusTerritorio: 0.1,
+    /** Bônus de produção de cada território no recurso ligado ao terreno (0,2 = +20%; era 10% até a temporada 5). */
+    bonusTerritorio: 0.2,
     /** Chance de um território seguir o terreno predominante da região. */
     chanceTerrenoDaRegiao: 0.6,
     pesosTerreno: { planicie: 0.5, floresta: 0.3, montanha: 0.2 },

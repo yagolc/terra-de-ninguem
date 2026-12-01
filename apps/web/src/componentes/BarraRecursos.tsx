@@ -1,7 +1,7 @@
 import {
   RECURSOS,
   capacidadeArmazem,
-  consumoComidaHora,
+  gastosHora,
   habitantesLivres,
   limitePopulacaoCidade,
   producaoHora,
@@ -19,7 +19,7 @@ type Props = {
   bonus: Recursos;
   /** Ouro das cidades livres, população a mais das vilas, limite da raça e crescimento a mais. */
   extras: { producaoFixaHora: Recursos; populacaoExtra: number; bonusPopulacaoMaxima: number; bonusCrescimento: number };
-  /** Todas as tropas do jogador: comem comida continuamente. */
+  /** Todas as tropas do jogador: comem comida e recebem soldo em ouro continuamente. */
   tropas: Exercito;
   /** Tropas mais as que estão em treino (ocupam população). */
   soldados: number;
@@ -29,11 +29,13 @@ type Props = {
 export default function BarraRecursos({ cidade, bonus, extras, tropas, soldados }: Props) {
   const teto = capacidadeArmazem(cidade.predios.armazem);
   const producao = producaoHora(cidade, bonus, extras.producaoFixaHora);
-  const saldo: Recursos = { ...producao, comida: producao.comida - consumoComidaHora(tropas) };
+  const gastos = gastosHora(tropas, cidade.populacao);
+  const saldo: Recursos = { comida: producao.comida - gastos.comida, madeira: producao.madeira, ouro: producao.ouro - gastos.ouro };
   const limite = limitePopulacaoCidade(cidade, extras.populacaoExtra, extras.bonusPopulacaoMaxima);
   const livres = habitantesLivres(cidade, soldados);
   const proximoHabitante = tempoProximoHabitanteMs(cidade, extras);
   const fome = saldo.comida < 0 && cidade.recursos.comida < 1;
+  const semSoldo = saldo.ouro < 0 && cidade.recursos.ouro < 1;
 
   return (
     <div className="grid grid-cols-4 gap-2">
@@ -48,7 +50,16 @@ export default function BarraRecursos({ cidade, bonus, extras, tropas, soldados 
             <div className={`font-semibold tabular-nums ${cheio ? 'text-ouro' : negativo && r === 'comida' && fome ? 'text-red-300' : 'text-pergaminho'}`}>
               {formatarNumero(cidade.recursos[r])}
             </div>
-            <div className={`text-[11px] tabular-nums ${negativo ? 'text-red-300' : 'text-pergaminho-escuro/80'}`}>
+            <div
+              className={`text-[11px] tabular-nums ${negativo ? 'text-red-300' : 'text-pergaminho-escuro/80'}`}
+              title={
+                r === 'comida'
+                  ? `Produz ${formatarTaxa(producao.comida)}/h; o povo e as tropas comem ${formatarTaxa(gastos.comida)}/h.`
+                  : r === 'ouro' && gastos.ouro > 0
+                    ? `Produz ${formatarTaxa(producao.ouro)}/h; o soldo das tropas custa ${formatarTaxa(gastos.ouro)}/h.`
+                    : undefined
+              }
+            >
               {cheio && !negativo ? 'armazém cheio' : `${negativo ? '' : '+'}${formatarTaxa(saldo[r])}/h`}
             </div>
           </div>
@@ -80,13 +91,17 @@ export default function BarraRecursos({ cidade, bonus, extras, tropas, soldados 
           )}
         </div>
       </div>
-      <p className={`col-span-4 text-center text-[11px] ${fome ? 'text-red-300' : 'text-pergaminho-escuro/70'}`}>
-        {(fome || saldo.comida < 0) && <Icone de="⚠️" className="mr-1" />}
+      <p className={`col-span-4 text-center text-[11px] ${fome || semSoldo ? 'text-red-300' : 'text-pergaminho-escuro/70'}`}>
+        {(fome || semSoldo || saldo.comida < 0 || saldo.ouro < 0) && <Icone de="⚠️" className="mr-1" />}
         {fome
-          ? 'A comida acabou: suas tropas estão desertando. Ponha mais gente na fazenda ou treine menos.'
-          : saldo.comida < 0
-            ? `As tropas comem mais do que a fazenda produz: a comida acaba em ${formatarTaxa(cidade.recursos.comida / -saldo.comida)} h.`
-            : `Armazém guarda até ${formatarNumero(teto)} de cada recurso${RECURSOS.every((r) => producao[r] === 0) ? ' · coloque trabalhadores para produzir' : ''}`}
+          ? 'A comida acabou: o povo parou de crescer e as tropas estão desertando. Ponha mais gente na fazenda ou treine menos.'
+          : semSoldo
+            ? 'O ouro acabou: sem soldo, as tropas estão desertando. Ponha gente no Mercado, troque recursos ou treine menos.'
+            : saldo.comida < 0
+              ? `O povo e as tropas comem mais do que a fazenda produz: a comida acaba em ${formatarTaxa(cidade.recursos.comida / -saldo.comida)} h.`
+              : saldo.ouro < 0
+                ? `O soldo custa mais do que o Mercado rende: o ouro acaba em ${formatarTaxa(cidade.recursos.ouro / -saldo.ouro)} h.`
+                : `Armazém guarda até ${formatarNumero(teto)} de cada recurso${RECURSOS.every((r) => producao[r] === 0) ? ' · coloque trabalhadores para produzir' : ''}`}
       </p>
     </div>
   );

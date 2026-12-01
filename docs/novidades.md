@@ -4,6 +4,13 @@ Lista das mudanças para mandar aos jogadores. Cada temporada nova ganha uma se�
 
 ## Temporada 6
 
+### Economia
+
+- **🪙 Soldo:** cada soldado recebe ouro por hora: lanceiro e arqueiro **0,3**, cavalaria **0,6**. Sem ouro, as tropas desertam aos poucos, como já acontecia sem comida. Exército grande agora pede gente no Mercado (ou acordos e trocas). A barra de recursos mostra o saldo do ouro já com o soldo.
+- **🌾 O povo come:** todo habitante, trabalhando ou não, come **0,5** de comida por hora (as tropas continuam comendo a parte delas). Sem comida, a população para de crescer. A comida que sobrava ganhou uso.
+- **⚖️ Câmbio no Mercado:** na tela Cidade, troque um recurso por outro. No Mercado 1 você dá **3 para receber 1**; a troca melhora com o nível, até **2 por 1** no Mercado 10. A sobra de comida vira ouro para o soldo e para o Centro.
+- **Terras que valem mais:** o bônus de produção de cada território subiu de 10% para **20%**.
+
 ### Exército e territórios
 
 - **🛡️ Milícia local:** todo território seu fora da cidade principal tem lanceiros que o defendem, sem ocupar população nem comer. Quem conquista começa com **3**, e a milícia ganha mais 1 a cada **6 h** de posse, até **8**. As baixas numa batalha só voltam com o tempo, e quem toma o território recomeça do 3. O painel do território mostra quantos são, e o batedor também os conta. Na temporada 5, 59% dos territórios tomados de jogadores estavam vazios; agora tomar um pede um ataque de verdade.

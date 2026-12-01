@@ -38,6 +38,7 @@ São quatro recursos. A população é o recurso central, porque todo habitante 
 
 - A produção depende de quantos trabalhadores estão alocados. Um exército grande deixa a economia fraca.
 - Tropas consomem comida continuamente. Se a comida acabar, as tropas desertam aos poucos.
+- **Desde a temporada 6:** cada soldado recebe **soldo em ouro** (lanceiro e arqueiro 0,3/h, cavalaria 0,6/h); sem ouro, desertam como sem comida. **Todo habitante come** 0,5 de comida por hora; sem comida, a população para de crescer. O **Mercado troca recursos** (3 por 1 no nível 1, até 2 por 1 no 10). O bônus de cada território subiu de 10% para **20%**. Motivo (temporada 5): manter exército era de graça, a comida sobrava e o ouro era o gargalo; quem subia Casa e vilas primeiro virava bola de neve.
 - O armazém define quanto você guarda e protege uma parte contra saques.
 - Os valores exatos de produção e custo ficam para a fase de balanceamento.
 

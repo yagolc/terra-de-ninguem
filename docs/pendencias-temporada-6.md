@@ -5,25 +5,7 @@ temporada 6. Mexem no equilíbrio, por isso não entram no meio de uma temporada
 `docs/novidades.md` (seção da temporada 6) e apague daqui.
 
 Já feito para a temporada 6 (está no código, liga sozinho): todo objetivo exige o Centro da Cidade 10, e o Senhor da
-guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042).
-
-## 1. Soldo em ouro (economia)
-
-**Problema (17/11/2026):** manter exército sai de graça. Um fazendeiro alimenta de 12 lanceiros (Fazenda 1) a 23
-(Fazenda 10); com a Casa 10 (110 habitantes), 5 fazendeiros sustentam 105 soldados, 95% da população. O lanceiro
-custa 30 de comida e 20 de madeira, treina em 1 minuto e não custa ouro. O único limite real é a população, e quem
-sobe Casa e pega vilas primeiro vira bola de neve (o maior exército da temporada 5 era legítimo, dentro das regras).
-
-**Proposta:** cada soldado custa ouro por hora, em `BALANCEAMENTO.unidades.<tipo>.soldoOuroHora`: **lanceiro e
-arqueiro 0,3, cavalaria 0,6** (não 0,5: ver a conta abaixo). Sem ouro, desertam como já acontece sem comida
-(`atualizarCidade`). Exército grande passa a exigir gente no Mercado ou acordos comerciais (item 6): volta a valer o
-pilar "cada habitante é trabalhador ou soldado". Conferir com o simulador e um teste de quantos soldados uma cidade
-típica sustenta.
-
-**Conta (cidade média da temporada 5: 194 comida, 204 madeira, 71 ouro por hora; 55 soldados):** o Centro do 2 ao 10
-custa 11.233 de ouro, e todo objetivo da 6 exige o Centro 10. Sem soldo, são 158 h de ouro; com soldo 0,3, 206 h
-(23% do ouro vai para o soldo); com 0,5, 258 h (39%), apertado demais para uma temporada de 3 semanas. O pacote abaixo
-(câmbio e acordos comerciais) devolve ouro a quem negocia, sem aumentar a produção de todos.
+guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e).
 
 ## 2. Reforço aliado (diplomacia)
 
@@ -68,18 +50,6 @@ dois ou no fim do prazo). Isso dá um motivo para os inimigos mirarem as terras 
 defenderem. O mapa desenha a rota ativa (o acordo é público). **Território neutro ou bárbaro no caminho também interrompe**
 (decidido em 17/11/2026): os parceiros precisam se expandir um em direção ao outro.
 
-### 5b. Câmbio no Mercado
-
-Trocar um recurso por outro no Mercado com perda: **3 por 1** no nível 1, melhorando com o nível (ex.: 2 por 1 no 10).
-A sobra de comida da cidade média (cerca de 106/h com 5c) vira uns **+36 de ouro por hora** a 3 por 1 — mais do que o
-soldo de 55 soldados a 0,3 (17/h). Resolve quem fica travado por falta de um recurso.
-
-### 5c. A população come
-
-Cada habitante (trabalhador ou soldado) come 0,5 de comida por hora. Na cidade média, +48/h de gasto: a sobra cai de
-+154 para cerca de +106/h, sem precisar de mais produção. Cidade grande pede fazenda grande, e saque de comida passa a
-doer. Entra em `atualizarCidade` (o consumo já existe para as tropas) e na deserção/fome.
-
 ### 5d. Caravanas
 
 Mandar recursos a outro jogador por uma caravana que viaja pelo mapa como uma marcha, com taxa de 10%. Serve para
@@ -88,9 +58,8 @@ interceptada por quem está em guerra com quem manda.
 
 ### 5e. Terras que valem a pena
 
-O bônus de recurso de um território é só 10% (`mapa.bonusTerritorio`): pouco para justificar uma guerra por ele.
-Subir para 20–25% e/ou ter algumas terras especiais por região (mina de ouro, celeiro), para disputar lugares
-específicos do mapa.
+O bônus subiu de 10% para 20% (`mapa.bonusTerritorio`). Falta, se o teste pedir: algumas terras especiais por região
+(mina de ouro, celeiro), para disputar lugares específicos do mapa.
 
 ## 6. Ordens por pombo (mudar a marcha no caminho)
 

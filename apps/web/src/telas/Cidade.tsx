@@ -5,6 +5,7 @@ import {
   habitantesLivres,
   somarExercitos,
   type Especialidade,
+  type Recurso,
   type Recursos,
   type TipoMissao,
   type TipoPredio,
@@ -15,6 +16,7 @@ import { useEffect, useState } from 'react';
 import BarraRecursos from '../componentes/BarraRecursos';
 import Icone from '../componentes/Icone';
 import CartaoPredio from '../componentes/CartaoPredio';
+import PainelCambio from '../componentes/PainelCambio';
 import PainelHeroi from '../componentes/PainelHeroi';
 import PainelMissoes from '../componentes/PainelMissoes';
 import PainelPet from '../componentes/PainelPet';
@@ -79,6 +81,8 @@ export default function Cidade({ sessao }: { sessao: Session }) {
     );
   const alocar = (alocacao: Recursos) =>
     executar({ acao: 'alocar_trabalhadores', alocacao }, 'Trabalhadores redistribuídos.');
+  const trocar = (de: Recurso, para: Recurso, quantidade: number) =>
+    executar({ acao: 'cambiar', de, para, quantidade }, `Troca feita no Mercado: ${RECURSOS_INFO[de].nome.toLowerCase()} por ${RECURSOS_INFO[para].nome.toLowerCase()}.`);
   const recrutar = (nome: string, especialidade: Especialidade) =>
     executar(
       { acao: 'recrutar_heroi', nome, especialidade },
@@ -195,6 +199,7 @@ export default function Cidade({ sessao }: { sessao: Session }) {
             <BarraRecursos cidade={cidade} bonus={bonus} extras={extras} tropas={somarExercitos(tropas, emMarcha)} soldados={soldados} />
           </div>
           <PainelTrabalhadores cidade={cidade} bonus={bonus} soldados={soldados} ocupado={ocupado} onSalvar={alocar} />
+          <PainelCambio cidade={cidade} ocupado={ocupado} onTrocar={trocar} />
           <PainelQuartel
             cidade={cidade}
             tropas={tropas}

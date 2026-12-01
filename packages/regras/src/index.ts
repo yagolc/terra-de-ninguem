@@ -5,6 +5,7 @@ export * from './ausencia.ts';
 export * from './avisos.ts';
 export * from './balanceamento.ts';
 export * from './batalha.ts';
+export * from './cambio.ts';
 export * from './cancelamento.ts';
 export * from './emblema.ts';
 export * from './estruturas.ts';

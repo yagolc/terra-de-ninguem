@@ -2,6 +2,7 @@
 import type { MotivoRecusaAtaque, MotivoRecusaMovimento } from './ataques.ts';
 import type { MotivoRecusaInscricao } from './avisos.ts';
 import { BALANCEAMENTO } from './balanceamento.ts';
+import type { MotivoRecusaCambio } from './cambio.ts';
 import type { MotivoRecusaCancelamento } from './cancelamento.ts';
 import type { MotivoRecusaArauto, MotivoRecusaCompra, MotivoRecusaPresente, MotivoRecusaTerminarObra } from './loja.ts';
 import type { MotivoRecusaDestruicao, MotivoRecusaEstrada, MotivoRecusaEstrutura } from './estruturas.ts';
@@ -88,6 +89,15 @@ export const MENSAGENS_ESTRADA: Record<MotivoRecusaEstrada, string> = {
   territorio_invalido: 'Só dá para fazer estrada em territórios seus.',
   ja_tem_estrada: 'Esse território já tem estrada.',
   recursos_insuficientes: 'Recursos insuficientes.',
+};
+
+export const MENSAGENS_CAMBIO: Record<MotivoRecusaCambio, string> = {
+  sem_mercado: 'Construa o Mercado para trocar recursos.',
+  recurso_invalido: 'Recurso desconhecido.',
+  mesmo_recurso: 'Escolha recursos diferentes para trocar.',
+  quantidade_invalida: `Troque pelo menos ${BALANCEAMENTO.cambio.minimo} de uma vez.`,
+  recursos_insuficientes: 'Você não tem tudo isso para trocar.',
+  armazem_cheio: 'O que você receberia não cabe no Armazém.',
 };
 
 export const MENSAGENS_MISSAO: Record<MotivoRecusaMissao, string> = {

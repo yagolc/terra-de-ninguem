@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BALANCEAMENTO } from './balanceamento.ts';
 import { capacidadeArmazem, crescimentoPopulacaoHora, limitePopulacao } from './predios.ts';
 import {
@@ -6,8 +6,11 @@ import {
   avancarCidade,
   cidadeInicial,
   consumoComidaHora,
+  consumoPopulacaoHora,
+  gastosHora,
   habitantesLivres,
   producaoHora,
+  soldoOuroHora,
   tempoProximoHabitanteMs,
   verificarAlocacao,
 } from './producao.ts';
@@ -26,6 +29,25 @@ function cidadeProdutora(mudancas: Partial<EstadoCidade> = {}): EstadoCidade {
     ...mudancas,
   };
 }
+
+/**
+ * Testes do consumo das tropas, de antes da temporada 6: sem a comida da população, para isolar o que testam (a
+ * população comendo tem testes próprios).
+ */
+function semComidaDaPopulacao() {
+  const b = BALANCEAMENTO as { comidaPorHabitanteHora: number };
+  let antes = 0;
+  beforeEach(() => {
+    antes = b.comidaPorHabitanteHora;
+    b.comidaPorHabitanteHora = 0;
+  });
+  afterEach(() => {
+    b.comidaPorHabitanteHora = antes;
+  });
+}
+
+/** Ouro de sobra para o soldo, nos testes que olham só a comida. */
+const OURO_DE_SOBRA = 1_000_000;
 
 /** Atualiza a cidade em `passos` iguais até `horas` depois do início. */
 function atualizarEmPassos(cidade: EstadoCidade, tropas: Exercito, horas: number, passos: number) {
@@ -88,19 +110,23 @@ describe('atualizarCidade', () => {
     expect(depois.recursos.madeira).toBe(teto + 500);
   });
 
-  it('desconta a comida das tropas', () => {
-    const cidade = cidadeProdutora({ trabalhadores: { comida: 0, madeira: 0, ouro: 0 }, recursos: recursos({ comida: 500 }) });
+  it('desconta a comida das tropas e da população', () => {
+    const cidade = cidadeProdutora({ trabalhadores: { comida: 0, madeira: 0, ouro: 0 }, recursos: recursos({ comida: 500, ouro: 100 }) });
     const tropas = exercito({ lanceiro: 10, cavalaria: 5 }); // 10 × 1 + 5 × 2 = 20 por hora
     const { cidade: depois, desertores } = atualizarCidade({ cidade, tropas, agora: INICIO + 10 * HORA_MS });
-    expect(depois.recursos.comida).toBeCloseTo(300);
+    // 30 habitantes comem 0,5 por hora cada: 15 por hora.
+    expect(depois.recursos.comida).toBeCloseTo(500 - 10 * (20 + 30 * BALANCEAMENTO.comidaPorHabitanteHora));
     expect(totalUnidades(desertores)).toBe(0);
   });
+
+  describe('deserção por falta de comida (sem a comida da população)', () => {
+  semComidaDaPopulacao();
 
   it('faz tropas desertarem aos poucos quando a comida acaba, até o que a produção sustenta', () => {
     const cidade = cidadeProdutora({
       populacao: 150,
       trabalhadores: { comida: 5, madeira: 0, ouro: 0 }, // 5 × 12 × 1,1 = 66 de comida por hora
-      recursos: recursos({ comida: 0 }),
+      recursos: recursos({ comida: 0, ouro: OURO_DE_SOBRA }),
     });
     const tropas = exercito({ lanceiro: 100 }); // comem 100 por hora
     const consumo = consumoComidaHora(tropas);
@@ -118,12 +144,17 @@ describe('atualizarCidade', () => {
   });
 
   it('a deserção em passos fica perto da deserção de uma vez (só arredondamento)', () => {
-    const cidade = cidadeProdutora({ populacao: 150, trabalhadores: { comida: 5, madeira: 0, ouro: 0 }, recursos: recursos({ comida: 200 }) });
+    const cidade = cidadeProdutora({
+      populacao: 150,
+      trabalhadores: { comida: 5, madeira: 0, ouro: 0 },
+      recursos: recursos({ comida: 200, ouro: OURO_DE_SOBRA }),
+    });
     const tropas = exercito({ lanceiro: 80, arqueiro: 40 });
     const deUmaVez = atualizarEmPassos(cidade, tropas, 24, 1);
     const hora = atualizarEmPassos(cidade, tropas, 24, 24);
     expect(Math.abs(hora.tropas.lanceiro - deUmaVez.tropas.lanceiro)).toBeLessThanOrEqual(3);
     expect(Math.abs(hora.tropas.arqueiro - deUmaVez.tropas.arqueiro)).toBeLessThanOrEqual(3);
+  });
   });
 
   it('cresce a população até o limite das casas', () => {
@@ -139,7 +170,65 @@ describe('atualizarCidade', () => {
   });
 });
 
+describe('soldo e comida da população (temporada 6)', () => {
+  it('soma os gastos por hora: comida das tropas e da população, ouro do soldo', () => {
+    const tropas = exercito({ lanceiro: 10, arqueiro: 10, cavalaria: 5 });
+    expect(soldoOuroHora(tropas)).toBeCloseTo(10 * 0.3 + 10 * 0.3 + 5 * 0.6);
+    expect(consumoPopulacaoHora(40)).toBeCloseTo(40 * BALANCEAMENTO.comidaPorHabitanteHora);
+    expect(gastosHora(tropas, 40)).toEqual(
+      recursos({ comida: consumoComidaHora(tropas) + consumoPopulacaoHora(40), ouro: soldoOuroHora(tropas) }),
+    );
+  });
+
+  it('o soldo sai do ouro todo hora', () => {
+    const cidade = cidadeProdutora({ trabalhadores: { comida: 10, madeira: 0, ouro: 0 }, recursos: recursos({ comida: 1000, ouro: 100 }) });
+    const tropas = exercito({ lanceiro: 20 });
+    const { cidade: depois, desertores } = atualizarCidade({ cidade, tropas, agora: INICIO + 5 * HORA_MS });
+    expect(depois.recursos.ouro).toBeCloseTo(100 - 5 * 20 * 0.3);
+    expect(totalUnidades(desertores)).toBe(0);
+  });
+
+  it('sem ouro para o soldo, as tropas desertam aos poucos até o que o ouro sustenta', () => {
+    // Mercado 1 com 3 trabalhadores: 12 de ouro por hora, que pagam 40 lanceiros (0,3 cada).
+    const cidade = cidadeProdutora({ populacao: 200, recursos: recursos({ comida: 1_000_000, ouro: 0 }) });
+    const tropas = exercito({ lanceiro: 100 });
+    const umaHora = atualizarCidade({ cidade, tropas, agora: INICIO + HORA_MS });
+    expect(umaHora.desertores.lanceiro).toBeGreaterThan(0);
+    expect(umaHora.desertores.lanceiro).toBeLessThan(10);
+    const muitoTempo = atualizarCidade({ cidade, tropas, agora: INICIO + 500 * HORA_MS });
+    expect(muitoTempo.tropas.lanceiro).toBeCloseTo((producaoHora(cidade).ouro / soldoOuroHora(tropas)) * 100, 0);
+    expect(muitoTempo.cidade.recursos.ouro).toBe(0);
+  });
+
+  it('sem comida, a população para de crescer (mas ninguém morre de fome)', () => {
+    const cidade = cidadeProdutora({ populacao: 10, trabalhadores: { comida: 0, madeira: 0, ouro: 0 }, recursos: recursos({ comida: 0 }) });
+    const { cidade: depois } = atualizarCidade({ cidade, tropas: exercito(), agora: INICIO + 10 * HORA_MS });
+    expect(depois.populacao).toBe(10);
+    expect(depois.recursos.comida).toBe(0);
+  });
+
+  it('com comida até a metade do período, cresce só nessa metade', () => {
+    const fome = cidadeProdutora({ populacao: 10, trabalhadores: { comida: 0, madeira: 0, ouro: 0 }, recursos: recursos({ comida: 25 }) });
+    // 10 habitantes comem 5 por hora: a comida acaba em 5 h.
+    const { cidade: depois } = atualizarCidade({ cidade: fome, tropas: exercito(), agora: INICIO + 10 * HORA_MS });
+    expect(depois.populacao).toBeCloseTo(10 + 5 * crescimentoPopulacaoHora(fome.predios.casa), 6);
+  });
+
+  it('nunca deserta mais do que há, nem com falta de comida e de ouro ao mesmo tempo', () => {
+    const cidade = cidadeProdutora({ populacao: 300, trabalhadores: { comida: 0, madeira: 0, ouro: 0 }, recursos: recursos() });
+    const tropas = exercito({ lanceiro: 50, arqueiro: 30, cavalaria: 20 });
+    for (const horas of [1, 5, 24, 200]) {
+      const r = atualizarCidade({ cidade, tropas, agora: INICIO + horas * HORA_MS });
+      for (const tipo of ['lanceiro', 'arqueiro', 'cavalaria'] as const) {
+        expect(r.tropas[tipo]).toBeGreaterThanOrEqual(0);
+        expect(r.tropas[tipo]).toBeLessThanOrEqual(tropas[tipo]);
+      }
+    }
+  });
+});
+
 describe('avancarCidade', () => {
+  semComidaDaPopulacao();
   const semFazenda = (): EstadoCidade =>
     cidadeProdutora({
       predios: { centro: 2, casa: 1, fazenda: 0, serraria: 0, mercado: 0, armazem: 0, quartel: 0, muralha: 0, pombal: 0 },
@@ -184,9 +273,10 @@ describe('avancarCidade', () => {
 });
 
 describe('avancarCidade com treino', () => {
+  semComidaDaPopulacao();
   // Cidade sem produção de comida, com estoque para 10 h de 10 lanceiros.
   const semComida = (): EstadoCidade =>
-    cidadeProdutora({ populacao: 100, trabalhadores: { comida: 0, madeira: 0, ouro: 0 }, recursos: recursos({ comida: 100 }) });
+    cidadeProdutora({ populacao: 100, trabalhadores: { comida: 0, madeira: 0, ouro: 0 }, recursos: recursos({ comida: 100, ouro: OURO_DE_SOBRA }) });
 
   it('tropas de um lote concluído entram no exército e passam a comer a partir dali', () => {
     const lote = { tipo: 'lanceiro' as const, quantidade: 10, prontoEm: INICIO + 2 * HORA_MS };
@@ -210,7 +300,7 @@ describe('avancarCidade com treino', () => {
     const cidade = cidadeProdutora({
       predios: { centro: 2, casa: 1, fazenda: 0, serraria: 0, mercado: 0, armazem: 0, quartel: 1, muralha: 0, pombal: 0 },
       trabalhadores: { comida: 5, madeira: 0, ouro: 0 },
-      recursos: recursos({ comida: 0 }),
+      recursos: recursos({ comida: 0, ouro: OURO_DE_SOBRA }),
       populacao: 100,
     });
     const r = avancarCidade({

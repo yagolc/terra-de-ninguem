@@ -84,14 +84,47 @@ export function tempoProximoHabitanteMs(
   return ((proximo - cidade.populacao) / taxaHora) * HORA_MS;
 }
 
+/** Comida que as tropas comem por hora (fora o que comem como habitantes). */
 export function consumoComidaHora(tropas: Exercito): number {
   return TIPOS_UNIDADE.reduce((soma, tipo) => soma + tropas[tipo] * BALANCEAMENTO.unidades[tipo].consumoComidaHora, 0);
+}
+
+/** Comida que a população come por hora (todo habitante come, trabalhe ou não). */
+export function consumoPopulacaoHora(populacao: number): number {
+  return Math.max(0, populacao) * BALANCEAMENTO.comidaPorHabitanteHora;
+}
+
+/** Soldo: ouro por hora que as tropas custam. */
+export function soldoOuroHora(tropas: Exercito): number {
+  return TIPOS_UNIDADE.reduce((soma, tipo) => soma + tropas[tipo] * BALANCEAMENTO.unidades[tipo].soldoOuroHora, 0);
+}
+
+/** Tudo o que a cidade gasta por hora: comida das tropas e da população, ouro do soldo. */
+export function gastosHora(tropas: Exercito, populacao: number): Recursos {
+  return recursos({ comida: consumoComidaHora(tropas) + consumoPopulacaoHora(populacao), ouro: soldoOuroHora(tropas) });
 }
 
 /** Soma uma taxa constante durante `horas`, sem passar do teto nem ficar negativo. Estoque acima do teto não é perdido. */
 function acumular(valor: number, taxaHora: number, horas: number, teto: number): number {
   if (taxaHora < 0) return Math.max(0, valor + taxaHora * horas);
   return Math.max(valor, Math.min(teto, valor + taxaHora * horas));
+}
+
+/** Como `acumular`, e também quantas horas do período o estoque ficou zerado (saldo negativo). */
+function acumularComFalta(valor: number, taxaHora: number, horas: number, teto: number): { valor: number; horasEmFalta: number } {
+  if (taxaHora >= 0) return { valor: acumular(valor, taxaHora, horas, teto), horasEmFalta: 0 };
+  const horasAteZerar = valor / -taxaHora;
+  return { valor: Math.max(0, valor + taxaHora * horas), horasEmFalta: Math.max(0, horas - horasAteZerar) };
+}
+
+/**
+ * Fração das tropas que fica depois de `horasEmFalta` sem o recurso: a parte que a produção sustenta fica; o
+ * excedente encolhe `desercaoHora` por hora.
+ */
+function fracaoQueFica(producao: number, gasto: number, horasEmFalta: number): number {
+  if (horasEmFalta <= 0 || gasto <= 0) return 1;
+  const sustentavel = Math.min(1, Math.max(0, producao / gasto));
+  return sustentavel + (1 - sustentavel) * (1 - BALANCEAMENTO.desercaoHora) ** horasEmFalta;
 }
 
 export type ResultadoAtualizacao = {
@@ -102,8 +135,9 @@ export type ResultadoAtualizacao = {
 };
 
 /**
- * Avança a cidade até `agora`: soma a produção do período, respeita o armazém, desconta a comida
- * das tropas e aplica a deserção se a comida acabar. Chamada pelo servidor antes de qualquer comando.
+ * Avança a cidade até `agora`: soma a produção do período, respeita o armazém, desconta a comida (das tropas e da
+ * população) e o soldo em ouro e aplica a deserção se a comida ou o ouro acabarem; sem comida, a população também
+ * para de crescer. Chamada pelo servidor antes de qualquer comando.
  *
  * Supõe que nada muda dentro do intervalo. Se uma obra termina no meio dele, o servidor deve
  * atualizar até o fim da obra, aplicar o novo nível e depois atualizar até `agora`.
@@ -121,34 +155,29 @@ export function atualizarCidade(
   const horas = Math.max(0, (agora - cidade.atualizadoEm) / HORA_MS);
   const teto = capacidadeArmazem(cidade.predios.armazem);
   const producao = producaoHora(cidade, bonusTerritorios, producaoFixaHora);
-  const consumo = consumoComidaHora(tropas);
-  const saldoComida = producao.comida - consumo;
+  const consumoTropas = consumoComidaHora(tropas);
+  const consumoPopulacao = consumoPopulacaoHora(cidade.populacao);
+  const soldo = soldoOuroHora(tropas);
 
-  // Comida: se o saldo é negativo, descobre quando o estoque zera; dali em diante as tropas passam fome.
-  let comida: number;
-  let horasDeFome = 0;
-  if (saldoComida >= 0) {
-    comida = acumular(cidade.recursos.comida, saldoComida, horas, teto);
-  } else {
-    const horasAteZerar = cidade.recursos.comida / -saldoComida;
-    comida = Math.max(0, cidade.recursos.comida + saldoComida * horas);
-    horasDeFome = Math.max(0, horas - horasAteZerar);
-  }
+  // Comida e ouro: com saldo negativo, descobre quando o estoque zera; dali em diante falta.
+  const comidaR = acumularComFalta(cidade.recursos.comida, producao.comida - consumoTropas - consumoPopulacao, horas, teto);
+  const ouroR = acumularComFalta(cidade.recursos.ouro, producao.ouro - soldo, horas, teto);
+  const comida = comidaR.valor;
 
-  // Deserção: o excedente que a produção de comida não sustenta encolhe `desercaoHora` por hora de fome.
-  let tropasDepois = tropas;
-  if (horasDeFome > 0) {
-    const sustentavel = producao.comida / consumo;
-    const excedente = (1 - sustentavel) * (1 - BALANCEAMENTO.desercaoHora) ** horasDeFome;
-    const fracaoQueFica = sustentavel + excedente;
-    tropasDepois = mapearExercito((tipo) => Math.min(tropas[tipo], Math.round(tropas[tipo] * fracaoQueFica)));
-  }
+  // Deserção: o excedente que a comida (o que sobra depois da população) ou o ouro do soldo não sustentam encolhe
+  // `desercaoHora` por hora de falta. Faltando os dois, as perdas se somam.
+  const fica =
+    fracaoQueFica(producao.comida - consumoPopulacao, consumoTropas, comidaR.horasEmFalta) *
+    fracaoQueFica(producao.ouro, soldo, ouroR.horasEmFalta);
+  const tropasDepois = fica >= 1 ? tropas : mapearExercito((tipo) => Math.min(tropas[tipo], Math.round(tropas[tipo] * fica)));
   const desertores = mapearExercito((tipo) => tropas[tipo] - tropasDepois[tipo]);
 
+  // A população só cresce enquanto há comida.
   const limite = limitePopulacaoCidade(cidade, populacaoExtra, bonusPopulacaoMaxima);
+  const horasCrescendo = Math.max(0, horas - comidaR.horasEmFalta);
   const populacao = Math.max(
     0,
-    acumular(cidade.populacao, crescimentoPopulacaoHora(cidade.predios.casa) * (1 + bonusCrescimento), horas, limite) -
+    acumular(cidade.populacao, crescimentoPopulacaoHora(cidade.predios.casa) * (1 + bonusCrescimento), horasCrescendo, limite) -
       totalUnidades(desertores),
   );
 
@@ -158,7 +187,7 @@ export function atualizarCidade(
       recursos: {
         comida,
         madeira: acumular(cidade.recursos.madeira, producao.madeira, horas, teto),
-        ouro: acumular(cidade.recursos.ouro, producao.ouro, horas, teto),
+        ouro: ouroR.valor,
       },
       populacao,
       atualizadoEm: Math.max(agora, cidade.atualizadoEm),

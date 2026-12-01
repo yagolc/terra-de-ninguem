@@ -5,6 +5,7 @@ import {
   RECURSOS,
   TIPOS_UNIDADE,
   consumoComidaHora,
+  soldoOuroHora,
   custoTreino,
   habitantesLivres,
   somarExercitos,
@@ -85,8 +86,8 @@ export default function PainelQuartel({ cidade, tropas, emMarcha, fila, acampame
       <p className="mt-1.5 text-xs text-pergaminho-escuro">
         {totalUnidades(emMarcha) > 0 && `${totalUnidades(emMarcha)} em marcha, fora de casa. `}
         {totalUnidades(tropas) + totalUnidades(emMarcha) > 0
-          ? `Todas comem: ${formatarTaxa(consumoComidaHora(somarExercitos(tropas, emMarcha)))} de comida por hora.`
-          : 'Nenhuma tropa ainda. Cada soldado ocupa 1 habitante e come comida.'}
+          ? `Todas comem ${formatarTaxa(consumoComidaHora(somarExercitos(tropas, emMarcha)))} de comida e recebem ${formatarTaxa(soldoOuroHora(somarExercitos(tropas, emMarcha)))} de ouro de soldo por hora.`
+          : 'Nenhuma tropa ainda. Cada soldado ocupa 1 habitante, come comida e recebe soldo em ouro.'}
       </p>
 
       <h3 className="mt-4 text-sm font-semibold">Treinar</h3>
@@ -113,7 +114,7 @@ export default function PainelQuartel({ cidade, tropas, emMarcha, fila, acampame
           <p className="text-xs text-pergaminho-escuro">{UNIDADES_INFO[tipo].descricao}</p>
           <p className="mt-1 text-xs tabular-nums text-pergaminho-escuro">
             <Icone de="⚔" /> {atributos.ataque} · <Icone de="🛡" /> {atributos.defesa} · velocidade {atributos.velocidade} léguas/h · carrega {atributos.carga} ·
-            come {atributos.consumoComidaHora}/h
+            come {atributos.consumoComidaHora}/h · soldo {formatarTaxa(atributos.soldoOuroHora)} de ouro/h
           </p>
         </div>
       </div>
