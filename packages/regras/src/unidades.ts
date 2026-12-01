@@ -1,8 +1,8 @@
 import { BALANCEAMENTO } from './balanceamento.ts';
-import type { TipoUnidade } from './tipos.ts';
+import { classeDaUnidade, type ClasseUnidade, type TipoUnidade } from './tipos.ts';
 
-// Triângulo de vantagens do GDD: cada unidade vence exatamente uma outra.
-export const VENCE: Record<TipoUnidade, TipoUnidade> = {
+// Triângulo de vantagens do GDD: cada classe vence exatamente uma outra (qualquer qualidade).
+export const VENCE: Record<ClasseUnidade, ClasseUnidade> = {
   lanceiro: 'cavalaria',
   cavalaria: 'arqueiro',
   arqueiro: 'lanceiro',
@@ -10,5 +10,5 @@ export const VENCE: Record<TipoUnidade, TipoUnidade> = {
 
 /** Multiplicador de dano do atacante contra o defensor: 2 contra o tipo que vence, 1 nos demais casos. */
 export function multiplicadorVantagem(atacante: TipoUnidade, defensor: TipoUnidade): number {
-  return VENCE[atacante] === defensor ? BALANCEAMENTO.batalha.multiplicadorVantagem : 1;
+  return VENCE[classeDaUnidade(atacante)] === classeDaUnidade(defensor) ? BALANCEAMENTO.batalha.multiplicadorVantagem : 1;
 }

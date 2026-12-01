@@ -2,8 +2,45 @@ export const RECURSOS = ['comida', 'madeira', 'ouro'] as const;
 export type Recurso = (typeof RECURSOS)[number];
 export type Recursos = Record<Recurso, number>;
 
-export const TIPOS_UNIDADE = ['lanceiro', 'arqueiro', 'cavalaria'] as const;
+/** Classes de tropa: o triângulo de vantagens é entre elas (lanceiro vence cavalaria, que vence arqueiro, que vence lanceiro). */
+export const CLASSES_UNIDADE = ['lanceiro', 'arqueiro', 'cavalaria'] as const;
+export type ClasseUnidade = (typeof CLASSES_UNIDADE)[number];
+
+/** Qualidade da tropa (desde a temporada 6): recruta barata e fraca, soldado (a de sempre) e elite cara e forte. */
+export const QUALIDADES = ['recruta', 'soldado', 'elite'] as const;
+export type Qualidade = (typeof QUALIDADES)[number];
+
+/**
+ * Tipos de tropa: cada classe em cada qualidade. O soldado leva só o nome da classe (são as tropas de antes da
+ * temporada 6, e as colunas do banco têm esses nomes); recruta e elite levam o sufixo.
+ */
+export const TIPOS_UNIDADE = [
+  'lanceiro',
+  'arqueiro',
+  'cavalaria',
+  'lanceiro_recruta',
+  'arqueiro_recruta',
+  'cavalaria_recruta',
+  'lanceiro_elite',
+  'arqueiro_elite',
+  'cavalaria_elite',
+] as const;
 export type TipoUnidade = (typeof TIPOS_UNIDADE)[number];
+
+/** A classe do tipo (para o triângulo de vantagens e o bônus de terreno). */
+export function classeDaUnidade(tipo: TipoUnidade): ClasseUnidade {
+  return tipo.split('_')[0] as ClasseUnidade;
+}
+
+/** A qualidade do tipo. */
+export function qualidadeDaUnidade(tipo: TipoUnidade): Qualidade {
+  return tipo.endsWith('_recruta') ? 'recruta' : tipo.endsWith('_elite') ? 'elite' : 'soldado';
+}
+
+/** O tipo de tropa de uma classe numa qualidade. */
+export function tipoDaUnidade(classe: ClasseUnidade, qualidade: Qualidade): TipoUnidade {
+  return (qualidade === 'soldado' ? classe : `${classe}_${qualidade}`) as TipoUnidade;
+}
 /** Quantidade de unidades por tipo. */
 export type Exercito = Record<TipoUnidade, number>;
 

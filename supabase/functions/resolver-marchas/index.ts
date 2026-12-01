@@ -49,6 +49,7 @@ import { sql, type Transacao } from '../_compartilhado/db.ts';
 import { darExperiencia, heroiNoRelatorio, heroiNoTerritorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
 import { atualizarPlacar } from '../_compartilhado/objetivos.ts';
 import { cercoNaChegada } from '../_compartilhado/cerco.ts';
+import { COLUNAS_TROPAS, SOMAS_POR_TIPO, colunasDe, tropasDaLinha, type LinhaTropas } from '../_compartilhado/unidades.ts';
 import { resolverCaravana } from '../_compartilhado/caravanas.ts';
 import { atualizarRotasComerciais } from '../_compartilhado/comercio.ts';
 import { acessoMilitarEntre, devolverReforcosSemAcesso, donosDeReforcos } from '../_compartilhado/reforcos.ts';
@@ -73,6 +74,12 @@ type Marcha = {
   lanceiro: number;
   arqueiro: number;
   cavalaria: number;
+  lanceiro_recruta: number;
+  arqueiro_recruta: number;
+  cavalaria_recruta: number;
+  lanceiro_elite: number;
+  arqueiro_elite: number;
+  cavalaria_elite: number;
   saque_comida: number;
   saque_madeira: number;
   saque_ouro: number;
@@ -90,7 +97,7 @@ type Territorio = {
   milicia_local_desde: Date | null;
 };
 
-const tropasDa = (m: Marcha): Exercito => exercito({ lanceiro: m.lanceiro, arqueiro: m.arqueiro, cavalaria: m.cavalaria });
+const tropasDa = (m: Marcha): Exercito => tropasDaLinha(m);
 
 async function territorio(tx: Transacao, id: string): Promise<Territorio> {
   const [t] = await tx<Territorio[]>`
@@ -137,11 +144,20 @@ async function mandarDeVolta(
   const bonusVelocidade = velocidadeRaca + (heroi ? bonusHeroi(heroi, 'desbravador') : 0);
   const chegada = agora + duracaoMarchaMs(de, casa!, sobreviventes, bonusVelocidade);
   const [volta] = await tx<{ id: string }[]>`
-    insert into marchas (temporada_id, jogador_id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria,
-                         saque_comida, saque_madeira, saque_ouro, partida_em, chegada_em, heroi_id)
-    values (${m.temporada_id}, ${m.jogador_id}, ${de.id}, ${m.origem_id}, 'retorno',
-            ${sobreviventes.lanceiro}, ${sobreviventes.arqueiro}, ${sobreviventes.cavalaria},
-            ${saque.comida}, ${saque.madeira}, ${saque.ouro}, ${new Date(agora)}, ${new Date(chegada)}, ${heroi?.id ?? null})
+    insert into marchas ${tx({
+      temporada_id: m.temporada_id,
+      jogador_id: m.jogador_id,
+      origem_id: de.id,
+      destino_id: m.origem_id,
+      tipo: 'retorno',
+      ...colunasDe(sobreviventes),
+      saque_comida: saque.comida,
+      saque_madeira: saque.madeira,
+      saque_ouro: saque.ouro,
+      partida_em: new Date(agora),
+      chegada_em: new Date(chegada),
+      heroi_id: heroi?.id ?? null,
+    })}
     returning id`;
   if (heroi) await posicionarHeroi(tx, heroi.id, { territorioId: null, marchaId: volta!.id });
 }
@@ -214,8 +230,8 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
   // Exército que defende: as tropas do dono no território, ou os bárbaros.
   const [barbaros] = defensor
     ? []
-    : await tx<{ id: string; lanceiro: number; arqueiro: number; cavalaria: number }[]>`
-        select id, lanceiro, arqueiro, cavalaria from tropas
+    : await tx<({ id: string } & LinhaTropas)[]>`
+        select id, ${tx.unsafe(COLUNAS_TROPAS)} from tropas
          where territorio_id = ${destino.id} and dono_id is null for update`;
   const grupoDefensor = defensor ? grupoEm(defensor, destino.id) : null;
 
@@ -251,7 +267,7 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
   const tropasReforco = reforcos.reduce((soma, r) => somarExercitos(soma, r.tropas), exercito());
   const exercitoDefensor = grupoDefensor
     ? somarExercitos(somarExercitos(grupoDefensor.tropas, miliciaDefendendo), tropasReforco)
-    : exercito(barbaros);
+    : tropasDaLinha(barbaros ?? {});
 
   // Paliçada pronta no território atacado (só jogadores constroem; bárbaros não têm).
   const [comPalicada] = defensor
@@ -387,7 +403,7 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
     } else if (barbaros) {
       const s = batalha.sobreviventesDefensor;
       if (totalUnidades(s) === 0) await tx`delete from tropas where id = ${barbaros.id}`;
-      else await tx`update tropas set lanceiro = ${s.lanceiro}, arqueiro = ${s.arqueiro}, cavalaria = ${s.cavalaria} where id = ${barbaros.id}`;
+      else await tx`update tropas set ${tx(colunasDe(s))} where id = ${barbaros.id}`;
     }
     // O herói volta com as tropas se elas venceram; se perderam, ele é levado ferido para a cidade (abaixo).
     await mandarDeVolta(
@@ -488,10 +504,14 @@ async function resolverReconhecimento(tx: Transacao, m: Marcha, agora: number) {
     select id, dono_id, cidade_principal, terreno, x, y, milicia_local, milicia_local_desde
       from territorios where id = ${m.destino_id}`;
   const [casa] = await tx<{ x: number; y: number }[]>`select x, y from territorios where id = ${m.origem_id}`;
-  const [vistas] = await tx<{ lanceiro: number; arqueiro: number; cavalaria: number }[]>`
-    select coalesce(sum(lanceiro), 0)::int as lanceiro, coalesce(sum(arqueiro), 0)::int as arqueiro,
-           coalesce(sum(cavalaria), 0)::int as cavalaria
-      from tropas where territorio_id = ${m.destino_id}`;
+  // A milícia da cidade livre, a Guarda Real do herdeiro e a milícia local também defendem.
+  const [povoadoVisto] = await tx<{ milicia: number }[]>`select milicia from povoados where territorio_id = ${m.destino_id}`;
+  const [guardaVista] = await tx<{ guarda_real: number }[]>`select guarda_real from cidades where territorio_id = ${m.destino_id}`;
+  const [linhaVistas] = await tx<LinhaTropas[]>`select ${tx.unsafe(SOMAS_POR_TIPO)} from tropas where territorio_id = ${m.destino_id}`;
+  // Milícias (fora da população) contam como lanceiros comuns no que o batedor vê.
+  const extras = destino!.dono_id ? (povoadoVisto?.milicia ?? 0) + (guardaVista?.guarda_real ?? 0) + miliciaLocalDoTerritorio(destino!, agora) : 0;
+  const vistas = tropasDaLinha(linhaVistas ?? {});
+  vistas.lanceiro += extras;
   const [muralha] = destino!.cidade_principal
     ? await tx<{ nivel: number }[]>`
         select p.nivel from predios p join cidades c on c.id = p.cidade_id
@@ -499,22 +519,26 @@ async function resolverReconhecimento(tx: Transacao, m: Marcha, agora: number) {
     : [];
   const [estrutura] = await tx<{ tipo: string; pronta: boolean }[]>`
     select tipo, pronto_em <= ${new Date(agora)} as pronta from estruturas where territorio_id = ${m.destino_id}`;
-  // A milícia da cidade livre também defende: o batedor a conta junto com os lanceiros.
-  const [povoado] = await tx<{ milicia: number }[]>`select milicia from povoados where territorio_id = ${m.destino_id}`;
-  // A Guarda Real do herdeiro também defende a cidade dele, e a milícia local, os outros territórios.
-  const [guarda] = await tx<{ guarda_real: number }[]>`select guarda_real from cidades where territorio_id = ${m.destino_id}`;
+
   // Herói parado no território: o batedor descobre nome, especialidade e nível.
   const heroi = await heroiNoTerritorio(tx, m.destino_id);
   const volta = duracaoReconhecimentoMs(destino!, casa!);
 
   await tx`
-    insert into reconhecimentos (temporada_id, jogador_id, territorio_id, dono_id, terreno, muralha,
-                                 lanceiro, arqueiro, cavalaria, estrutura, estrutura_pronta, heroi, observado_em, disponivel_em)
-    values (${m.temporada_id}, ${m.jogador_id}, ${destino!.id}, ${destino!.dono_id}, ${destino!.terreno}, ${muralha?.nivel ?? 0},
-            ${vistas!.lanceiro + (destino!.dono_id ? (povoado?.milicia ?? 0) + (guarda?.guarda_real ?? 0) + miliciaLocalDoTerritorio(destino!, agora) : 0)}, ${vistas!.arqueiro}, ${vistas!.cavalaria},
-            ${estrutura?.tipo ?? null}, ${estrutura?.pronta ?? false},
-            ${heroi ? tx.json(heroiNoRelatorio(heroi)) : null},
-            ${new Date(agora)}, ${new Date(agora + volta)})`;
+    insert into reconhecimentos ${tx({
+      temporada_id: m.temporada_id,
+      jogador_id: m.jogador_id,
+      territorio_id: destino!.id,
+      dono_id: destino!.dono_id,
+      terreno: destino!.terreno,
+      muralha: muralha?.nivel ?? 0,
+      ...colunasDe(vistas),
+      estrutura: estrutura?.tipo ?? null,
+      estrutura_pronta: estrutura?.pronta ?? false,
+      heroi: heroi ? tx.json(heroiNoRelatorio(heroi)) : null,
+      observado_em: new Date(agora),
+      disponivel_em: new Date(agora + volta),
+    })}`;
   await tx`
     insert into marchas (temporada_id, jogador_id, origem_id, destino_id, tipo, partida_em, chegada_em)
     values (${m.temporada_id}, ${m.jogador_id}, ${destino!.id}, ${m.origem_id}, 'retorno', ${new Date(agora)}, ${new Date(agora + volta)})`;
@@ -562,7 +586,7 @@ async function resolverRetorno(tx: Transacao, m: Marcha, agora: number) {
 async function resolverMarcha(id: string): Promise<boolean> {
   return await sql.begin(async (tx) => {
     const [m] = await tx<Marcha[]>`
-      select id, temporada_id, jogador_id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria,
+      select id, temporada_id, jogador_id, origem_id, destino_id, tipo, ${tx.unsafe(COLUNAS_TROPAS)},
              saque_comida, saque_madeira, saque_ouro, heroi_id, caravana_para
         from marchas where id = ${id} and status = 'a_caminho' and chegada_em <= now()
          for update skip locked`;

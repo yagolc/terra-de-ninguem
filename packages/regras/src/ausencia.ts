@@ -1,7 +1,7 @@
 // Jogador ausente: quem passa dias sem abrir o jogo perde aos poucos os territórios para rebeldes bárbaros.
 // Números em BALANCEAMENTO.ausencia.
 import { BALANCEAMENTO } from './balanceamento.ts';
-import { TIPOS_UNIDADE, type Exercito } from './tipos.ts';
+import { CLASSES_UNIDADE, type Exercito } from './tipos.ts';
 import { HORA_MS, exercito, somarExercitos, totalUnidades } from './util.ts';
 
 const A = BALANCEAMENTO.ausencia;
@@ -73,7 +73,8 @@ export function guarnicaoRebelde(entrada: { deixadas: Exercito; soldadosDosAtivo
   const falta = alvo - totalUnidades(entrada.deixadas);
   if (falta <= 0) return entrada.deixadas;
   // Maiores restos: a soma do reforço dá exatamente o que falta.
-  const partes = TIPOS_UNIDADE.map((tipo) => ({ tipo, bruto: falta * A.composicao[tipo] }));
+  // Rebeldes são soldados comuns (uma das classes, sem qualidade).
+  const partes = CLASSES_UNIDADE.map((tipo) => ({ tipo, bruto: falta * A.composicao[tipo] }));
   const reforco = exercito(Object.fromEntries(partes.map((p) => [p.tipo, Math.floor(p.bruto)])));
   let sobra = falta - totalUnidades(reforco);
   for (const p of [...partes].sort((a, b) => (b.bruto % 1) - (a.bruto % 1))) {

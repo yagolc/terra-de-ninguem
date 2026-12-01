@@ -9,8 +9,17 @@ import { calcularSaque } from '../src/saque.ts';
 import { RECURSOS, TERRENOS, TIPOS_UNIDADE, type Exercito, type Recursos, type Terreno, type TipoUnidade } from '../src/tipos.ts';
 import { exercito, mapearExercito, mapearRecursos, recursos, totalUnidades } from '../src/util.ts';
 
-const SIGLAS: Record<string, TipoUnidade> = { l: 'lanceiro', a: 'arqueiro', c: 'cavalaria' };
-const NOMES: Record<TipoUnidade, string> = { lanceiro: 'lanceiros', arqueiro: 'arqueiros', cavalaria: 'cavalaria' };
+// Sigla da classe (l, a, c) e, se quiser, da qualidade: r = recruta, e = elite (ex.: 20le = 20 lanceiros de elite).
+const SIGLAS: Record<string, TipoUnidade> = {
+  l: 'lanceiro', a: 'arqueiro', c: 'cavalaria',
+  lr: 'lanceiro_recruta', ar: 'arqueiro_recruta', cr: 'cavalaria_recruta',
+  le: 'lanceiro_elite', ae: 'arqueiro_elite', ce: 'cavalaria_elite',
+};
+const NOMES: Record<TipoUnidade, string> = {
+  lanceiro: 'lanceiros', arqueiro: 'arqueiros', cavalaria: 'cavalaria',
+  lanceiro_recruta: 'lanceiros recrutas', arqueiro_recruta: 'arqueiros recrutas', cavalaria_recruta: 'cavalaria recruta',
+  lanceiro_elite: 'lanceiros de elite', arqueiro_elite: 'arqueiros de elite', cavalaria_elite: 'cavalaria de elite',
+};
 
 function falhar(mensagem: string): never {
   console.error(`Erro: ${mensagem}`);
@@ -24,7 +33,7 @@ function lerExercito(texto: string | undefined, rotulo: string): Exercito {
   const resultado = exercito();
   for (const parte of texto.split(',').map((p) => p.trim()).filter(Boolean)) {
     const casamento = /^(\d+)\s*([a-z]+)$/i.exec(parte);
-    const tipo = casamento ? (SIGLAS[casamento[2]!.toLowerCase()[0]!] ?? null) : null;
+    const tipo = casamento ? (SIGLAS[casamento[2]!.toLowerCase()] ?? null) : null;
     if (!casamento || !tipo) falhar(`não entendi "${parte}" em --${rotulo}; use algo como 50l, 20a ou 10c`);
     resultado[tipo] += Number(casamento[1]);
   }

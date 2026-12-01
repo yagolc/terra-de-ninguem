@@ -1,6 +1,19 @@
 // TODOS os números de balanceamento do jogo ficam aqui. Valores provisórios até o playtest (Épico 8).
 // Tempos em minutos/segundos e taxas "por hora" para facilitar a leitura; as funções convertem para ms.
-import type { Especialidade, Raca, Recursos, Terreno, TipoEstrutura, TipoPredio, TipoUnidade } from './tipos.ts';
+import {
+  CLASSES_UNIDADE,
+  QUALIDADES,
+  tipoDaUnidade,
+  type ClasseUnidade,
+  type Especialidade,
+  type Qualidade,
+  type Raca,
+  type Recursos,
+  type Terreno,
+  type TipoEstrutura,
+  type TipoPredio,
+  type TipoUnidade,
+} from './tipos.ts';
 
 /** Efeitos de uma raça (frações: 0,1 = +10%, −0,1 = −10%). O que não aparece é zero. */
 type ConfigRaca = {
@@ -36,6 +49,57 @@ type ConfigUnidade = {
   /** Soldo: ouro que cada unidade custa por hora (desde a temporada 6). Sem ouro, desertam como sem comida. */
   soldoOuroHora: number;
 };
+
+/** As tropas de sempre (soldados): uma por classe. */
+const UNIDADES_SOLDADO = {
+  lanceiro: {
+    ataque: 10, defesa: 15, velocidade: 20, carga: 20,
+    custo: { comida: 30, madeira: 20, ouro: 0 }, tempoTreinoSeg: 60, consumoComidaHora: 1, soldoOuroHora: 0.3,
+  },
+  arqueiro: {
+    ataque: 15, defesa: 10, velocidade: 20, carga: 10,
+    custo: { comida: 30, madeira: 30, ouro: 5 }, tempoTreinoSeg: 90, consumoComidaHora: 1, soldoOuroHora: 0.3,
+  },
+  cavalaria: {
+    ataque: 20, defesa: 12, velocidade: 40, carga: 40,
+    custo: { comida: 60, madeira: 20, ouro: 25 }, tempoTreinoSeg: 150, consumoComidaHora: 2, soldoOuroHora: 0.6,
+  },
+} satisfies Record<ClasseUnidade, ConfigUnidade>;
+
+/**
+ * Qualidades das tropas (desde a temporada 6), em relação ao soldado: `forca` multiplica ataque e defesa; `custo`, a
+ * comida e a madeira e o ouro do treino, mais `ouroPorUnidade`; `tempo`, o treino; `soldo`, o ouro por hora.
+ * `quartelMinimo`: nível do Quartel para treinar.
+ */
+const QUALIDADES_TROPAS = {
+  recruta: { forca: 0.6, custo: 0.4, ouroPorUnidade: 0, tempo: 1 / 3, soldo: 0.1, quartelMinimo: 1 },
+  soldado: { forca: 1, custo: 1, ouroPorUnidade: 0, tempo: 1, soldo: 1, quartelMinimo: 1 },
+  elite: { forca: 2.5, custo: 4, ouroPorUnidade: 60, tempo: 4, soldo: 4, quartelMinimo: 7 },
+} satisfies Record<Qualidade, { forca: number; custo: number; ouroPorUnidade: number; tempo: number; soldo: number; quartelMinimo: number }>;
+
+/** Os nove tipos de tropa: cada classe em cada qualidade. */
+function unidadesComQualidades(): Record<TipoUnidade, ConfigUnidade> {
+  const tipos: Partial<Record<TipoUnidade, ConfigUnidade>> = {};
+  for (const classe of CLASSES_UNIDADE) {
+    for (const qualidade of QUALIDADES) {
+      const base = UNIDADES_SOLDADO[classe];
+      const q = QUALIDADES_TROPAS[qualidade];
+      tipos[tipoDaUnidade(classe, qualidade)] = {
+        ...base,
+        ataque: base.ataque * q.forca,
+        defesa: base.defesa * q.forca,
+        custo: {
+          comida: Math.round(base.custo.comida * q.custo),
+          madeira: Math.round(base.custo.madeira * q.custo),
+          ouro: Math.round(base.custo.ouro * q.custo) + q.ouroPorUnidade,
+        },
+        tempoTreinoSeg: Math.round(base.tempoTreinoSeg * q.tempo),
+        soldoOuroHora: Math.round(base.soldoOuroHora * q.soldo * 1000) / 1000,
+      };
+    }
+  }
+  return tipos as Record<TipoUnidade, ConfigUnidade>;
+}
 
 export const BALANCEAMENTO = {
   cidadeInicial: {
@@ -112,20 +176,14 @@ export const BALANCEAMENTO = {
     minimo: 10,
   },
 
-  unidades: {
-    lanceiro: {
-      ataque: 10, defesa: 15, velocidade: 20, carga: 20,
-      custo: { comida: 30, madeira: 20, ouro: 0 }, tempoTreinoSeg: 60, consumoComidaHora: 1, soldoOuroHora: 0.3,
-    },
-    arqueiro: {
-      ataque: 15, defesa: 10, velocidade: 20, carga: 10,
-      custo: { comida: 30, madeira: 30, ouro: 5 }, tempoTreinoSeg: 90, consumoComidaHora: 1, soldoOuroHora: 0.3,
-    },
-    cavalaria: {
-      ataque: 20, defesa: 12, velocidade: 40, carga: 40,
-      custo: { comida: 60, madeira: 20, ouro: 25 }, tempoTreinoSeg: 150, consumoComidaHora: 2, soldoOuroHora: 0.6,
-    },
-  } satisfies Record<TipoUnidade, ConfigUnidade>,
+  /**
+   * Tropas: a classe (soldado, a de sempre) e as qualidades (desde a temporada 6) geradas a partir dela em
+   * `QUALIDADES_TROPAS`: recruta ×0,6 de força, quase sem soldo, barata e rápida; elite ×2,5, cara (com ouro), lenta de
+   * treinar e com soldo alto, só com o Quartel 7. Com o teto do Quartel, o jogador escolhe muitos e baratos ou poucos
+   * e fortes.
+   */
+  unidades: unidadesComQualidades(),
+  qualidades: QUALIDADES_TROPAS,
 
   treino: {
     /** Redução do tempo de treino por nível do quartel acima do 1. */

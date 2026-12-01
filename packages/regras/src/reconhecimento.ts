@@ -1,8 +1,8 @@
 // Reconhecimento: um batedor vai até um território vizinho, observa a defesa e volta com as informações.
 import { BALANCEAMENTO } from './balanceamento.ts';
-import { forcaDefesa } from './batalha.ts';
+import { forcaAtaque, forcaDefesa } from './batalha.ts';
 import { distancia } from './marcha.ts';
-import { TIPOS_UNIDADE, type Exercito, type Ponto, type Terreno, type TipoUnidade, type Verificacao } from './tipos.ts';
+import { CLASSES_UNIDADE, TIPOS_UNIDADE, type Exercito, type Ponto, type Terreno, type TipoUnidade, type Verificacao } from './tipos.ts';
 import { multiplicadorVantagem } from './unidades.ts';
 import { HORA_MS, MINUTO_MS, exercito, totalUnidades } from './util.ts';
 
@@ -71,8 +71,14 @@ export function analisarDefesa(entrada: {
     const ataquePorUnidade = BALANCEAMENTO.unidades[tipo].ataque * vantagem * (1 - sorteMaxima);
     necessarios[tipo] = Math.max(1, Math.ceil((defesa * margemConquista) / ataquePorUnidade));
     // Vencer exige ataque maior que a defesa (no empate, vence o defensor).
-    paraVencer[tipo] = Math.max(1, Math.floor(defesa / ataquePorUnidade) + 1);
+    // A conta pode errar por arredondamento quando dá quase exata: confere com a própria força de ataque e ajusta.
+    const vence = (n: number) => forcaAtaque(exercito({ [tipo]: n }), defensor) * (1 - sorteMaxima) > defesa;
+    let n = Math.max(1, Math.floor(defesa / ataquePorUnidade) + 1);
+    while (!vence(n)) n += 1;
+    while (n > 1 && vence(n - 1)) n -= 1;
+    paraVencer[tipo] = n;
   }
-  const melhorTipo = [...TIPOS_UNIDADE].sort((a, b) => necessarios[a] - necessarios[b])[0]!;
+  // A melhor classe entre os soldados (a qualidade só muda a quantidade, não o triângulo).
+  const melhorTipo = [...CLASSES_UNIDADE].sort((a, b) => necessarios[a] - necessarios[b])[0]!;
   return { necessariosParaConquistar: necessarios, necessariosParaVencer: paraVencer, melhorTipo };
 }

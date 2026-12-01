@@ -274,7 +274,7 @@ export default function Mapa({ sessao }: { sessao: Session }) {
                             : `${nomeDe(m.origemId)} → ${nomeDe(m.destinoId)}`}
                     {' · '}
                     {TIPOS_UNIDADE.filter((t) => m.tropas[t] > 0)
-                      .map((t) => `${m.tropas[t]}${UNIDADES_INFO[t].icone}`)
+                      .map((t) => `${m.tropas[t]}${UNIDADES_INFO[t].icone}${UNIDADES_INFO[t].marca}`)
                       .join(' ')}
                     {' · '}
                     <span className="tabular-nums">{falta > 0 ? formatarDuracao(falta) : 'chegando…'}</span>

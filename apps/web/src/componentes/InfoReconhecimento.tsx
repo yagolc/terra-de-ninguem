@@ -1,5 +1,6 @@
 import {
   BALANCEAMENTO,
+  CLASSES_UNIDADE,
   TIPOS_UNIDADE,
   analisarDefesa,
   bonusDefesaRaca,
@@ -53,7 +54,8 @@ export default function InfoReconhecimento({ reconhecimento, agora, nomeDono, ci
   const defesaRaca = bonusDefesaRaca(racaDono, terreno);
   const analise = analisarDefesa({ defensor: tropas, terreno, nivelMuralha: muralha, palicada, cidadeLivre, bonusDefesa: bonusDefesa + defesaRaca });
   // Da melhor opção para a pior.
-  const ordem = [...TIPOS_UNIDADE].sort((a, b) => analise.necessariosParaConquistar[a] - analise.necessariosParaConquistar[b]);
+  // Recomenda pelas três classes de soldado (recruta e elite só mudam a quantidade: ×1/0,6 e ×1/2,5).
+  const ordem = [...CLASSES_UNIDADE].sort((a, b) => analise.necessariosParaConquistar[a] - analise.necessariosParaConquistar[b]);
   const efeitos: string[] = [];
   if (terreno === 'floresta') efeitos.push(`🌲 floresta: arqueiros defendem +${Math.round(BALANCEAMENTO.batalha.bonusFlorestaArqueiro * 100)}%`);
   if (terreno === 'montanha') efeitos.push(`⛰️ montanha: defesa +${Math.round(BALANCEAMENTO.batalha.bonusMontanha * 100)}%`);

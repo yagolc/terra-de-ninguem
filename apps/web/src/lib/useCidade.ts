@@ -31,6 +31,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { chamarFuncao } from './funcoes';
 import { temporadaEmAndamento } from './salas';
+import { COLUNAS_TROPAS } from './tropas';
 import { supabase } from './supabase';
 
 type LinhaCidade = {
@@ -59,7 +60,7 @@ export type LoteNaFila = LoteTreino & { territorioId: string | null };
 export type Acampamento = { territorioId: string; nome: string; prontoEm: number };
 
 type TerritorioDoJogador = { id: string; nome: string; terreno: Terreno; bonus_recurso: Recurso };
-type LinhaTropas = { lanceiro: number; arqueiro: number; cavalaria: number };
+type LinhaTropas = Partial<Exercito>;
 
 type CidadeSalva = {
   cidade: EstadoCidade;
@@ -192,13 +193,13 @@ async function buscarCidade(jogadorId: string): Promise<CidadeSalva | null> {
       .returns<TerritorioDoJogador[]>(),
     supabase
       .from('tropas')
-      .select('lanceiro, arqueiro, cavalaria')
+      .select(COLUNAS_TROPAS)
       .eq('temporada_id', data.temporada_id)
       .eq('dono_id', jogadorId)
       .returns<LinhaTropas[]>(),
     supabase
       .from('marchas')
-      .select('lanceiro, arqueiro, cavalaria')
+      .select(COLUNAS_TROPAS)
       .eq('temporada_id', data.temporada_id)
       .eq('jogador_id', jogadorId)
       .eq('status', 'a_caminho')

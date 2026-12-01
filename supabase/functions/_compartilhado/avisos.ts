@@ -6,6 +6,7 @@
 import webpush from 'npm:web-push@3.6.7';
 import { BALANCEAMENTO, ausenteAPartirDe, relogioDoObjetivo, type TipoAviso, type TipoProposta } from '../../../packages/regras/src/index.ts';
 import { sql, type Transacao } from './db.ts';
+import { somaTropas } from './unidades.ts';
 
 /**
  * O que aparece na notificação: título, texto, aba que abre ao tocar e `tag` (avisos com a mesma tag se substituem).
@@ -137,7 +138,7 @@ export async function coletarAvisos(tx: Transacao, agora: number): Promise<Aviso
      where m.status = 'a_caminho' and not m.avisada_torre and m.tipo in ('saque', 'conquista', 'reconhecimento')
        and t.id = m.destino_id and t.dono_id is not null and t.dono_id <> m.jogador_id
        and e.territorio_id = m.destino_id and e.jogador_id = t.dono_id and e.tipo = 'torre' and e.pronto_em <= now()
-    returning m.id, m.temporada_id, m.tipo, t.dono_id, t.nome as territorio, (m.lanceiro + m.arqueiro + m.cavalaria)::int as soldados,
+    returning m.id, m.temporada_id, m.tipo, t.dono_id, t.nome as territorio, (${tx.unsafe(somaTropas('m.'))})::int as soldados,
               m.chegada_em, (select nome from jogadores where id = m.jogador_id) as atacante`;
   for (const m of vistas) {
     avisos.push({

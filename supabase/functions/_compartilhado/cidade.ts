@@ -37,6 +37,7 @@ import {
 } from '../../../packages/regras/src/index.ts';
 import type { Transacao } from './db.ts';
 import { rendaDosAcordos } from './comercio.ts';
+import { COLUNAS_TROPAS, SOMAS_POR_TIPO, colunasDe, tropasDaLinha, type LinhaTropas } from './unidades.ts';
 import { heroiDoJogador, type HeroiSalvo } from './herois.ts';
 import { ErroDoJogo } from './http.ts';
 import { gravarNomeJogador } from './nome.ts';
@@ -272,13 +273,12 @@ export async function carregarCidade(tx: Transacao, temporadaId: string, jogador
     { id: string; tipo_unidade: TipoUnidade; quantidade: number; pronto_em: Date; territorio_id: string | null }[]
   >`
     select id, tipo_unidade, quantidade, pronto_em, territorio_id from filas_treino where cidade_id = ${linha.id} order by pronto_em`;
-  const linhasTropas = await tx<{ id: string; territorio_id: string; lanceiro: number; arqueiro: number; cavalaria: number }[]>`
-    select id, territorio_id, lanceiro, arqueiro, cavalaria
+  const linhasTropas = await tx<({ id: string; territorio_id: string } & LinhaTropas)[]>`
+    select id, territorio_id, ${tx.unsafe(COLUNAS_TROPAS)}
       from tropas where temporada_id = ${temporadaId} and dono_id = ${jogadorId}
        for update`;
-  const [emMarcha] = await tx<{ lanceiro: number; arqueiro: number; cavalaria: number }[]>`
-    select coalesce(sum(lanceiro), 0)::int as lanceiro, coalesce(sum(arqueiro), 0)::int as arqueiro,
-           coalesce(sum(cavalaria), 0)::int as cavalaria
+  const [emMarcha] = await tx<LinhaTropas[]>`
+    select ${tx.unsafe(SOMAS_POR_TIPO)}
       from marchas where temporada_id = ${temporadaId} and jogador_id = ${jogadorId} and status = 'a_caminho'`;
 
   return {
@@ -314,9 +314,9 @@ export async function carregarCidade(tx: Transacao, temporadaId: string, jogador
     grupos: linhasTropas.map((t) => ({
       id: t.id,
       territorioId: t.territorio_id,
-      tropas: exercito({ lanceiro: t.lanceiro, arqueiro: t.arqueiro, cavalaria: t.cavalaria }),
+      tropas: tropasDaLinha(t),
     })),
-    emMarcha: exercito(emMarcha),
+    emMarcha: tropasDaLinha(emMarcha ?? {}),
     territoriosProprios: new Set(territorios.map((t) => t.id)),
     cidade: {
       recursos: { comida: linha.comida, madeira: linha.madeira, ouro: linha.ouro },
@@ -419,15 +419,12 @@ export async function salvarCidade(tx: Transacao, c: CidadeAvancada): Promise<vo
   await tx`update predios set nivel = (${tx.json(e.predios)}::jsonb ->> tipo)::int where cidade_id = ${id}`;
 
   for (const g of c.grupos) {
-    const { lanceiro, arqueiro, cavalaria } = g.tropas;
     if (totalUnidades(g.tropas) === 0) {
       if (g.id) await tx`delete from tropas where id = ${g.id}`;
     } else if (g.id) {
-      await tx`update tropas set lanceiro = ${lanceiro}, arqueiro = ${arqueiro}, cavalaria = ${cavalaria} where id = ${g.id}`;
+      await tx`update tropas set ${tx(colunasDe(g.tropas))} where id = ${g.id}`;
     } else {
-      await tx`
-        insert into tropas (temporada_id, territorio_id, dono_id, lanceiro, arqueiro, cavalaria)
-        values (${temporadaId}, ${g.territorioId}, ${jogadorId}, ${lanceiro}, ${arqueiro}, ${cavalaria})`;
+      await tx`insert into tropas ${tx({ temporada_id: temporadaId, territorio_id: g.territorioId, dono_id: jogadorId, ...colunasDe(g.tropas) })}`;
     }
   }
 
@@ -455,6 +452,5 @@ export async function salvarCidade(tx: Transacao, c: CidadeAvancada): Promise<vo
 }
 
 export function lerExercito(valor: unknown): Exercito {
-  const v = (valor ?? {}) as Record<string, unknown>;
-  return { lanceiro: Number(v.lanceiro ?? 0), arqueiro: Number(v.arqueiro ?? 0), cavalaria: Number(v.cavalaria ?? 0) };
+  return tropasDaLinha((valor ?? {}) as object);
 }

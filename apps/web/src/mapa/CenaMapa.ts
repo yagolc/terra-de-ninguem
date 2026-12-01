@@ -1,4 +1,4 @@
-import { estoqueVila, totalRecursos } from '@terra/regras';
+import { estoqueVila, totalRecursos, totalUnidades } from '@terra/regras';
 import Phaser from 'phaser';
 import { bandeiraDoJogador, formasDoPadrao } from '../lib/bandeira';
 import { PETS_INFO } from '../lib/pets';
@@ -172,7 +172,7 @@ export class CenaMapa extends Phaser.Scene {
     g.clear();
     const { dados } = this.opcoes;
     for (const m of dados.marchas) {
-      const batedor = m.tipo === 'reconhecimento' || (m.tipo === 'retorno' && m.tropas.lanceiro + m.tropas.arqueiro + m.tropas.cavalaria === 0);
+      const batedor = m.tipo === 'reconhecimento' || (m.tipo === 'retorno' && totalUnidades(m.tropas) === 0);
       const cor = batedor ? 0xc39bd3 : m.tipo === 'retorno' ? 0x8fd18a : m.tipo === 'movimento' || m.tipo === 'reforco' ? 0x7fb3e8 : m.tipo === 'caravana' ? 0xd9b35c : 0xe8c475;
       // Depois de uma ordem por pombo, a marcha sai do ponto onde estava.
       const para = dados.territorios.find((t) => t.id === m.destinoId);

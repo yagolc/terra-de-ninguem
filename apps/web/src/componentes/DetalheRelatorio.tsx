@@ -1,14 +1,14 @@
-import { BALANCEAMENTO, RECURSOS, TIPOS_UNIDADE, bonusDefesaRaca, totalUnidades, type Exercito } from '@terra/regras';
+import { BALANCEAMENTO, RECURSOS, TIPOS_UNIDADE, bonusDefesaRaca, exercito, qualidadeDaUnidade, totalUnidades, type Exercito, type TipoUnidade } from '@terra/regras';
 import type { HeroiNoRelatorio, Relatorio } from '../lib/useRelatorios';
 import { PETS_INFO } from '../lib/pets';
 import { ESPECIALIDADES_INFO, RACAS_INFO, RECURSOS_INFO, TERRENOS_INFO, UNIDADES_INFO, formatarNumero, resumoDoHeroi } from '../lib/textos';
 import Icone from './Icone';
 
-function LinhaExercito({ rotulo, exercito, perdas }: { rotulo: string; exercito: Exercito; perdas: Exercito }) {
+function LinhaExercito({ rotulo, exercito, perdas, tipos }: { rotulo: string; exercito: Exercito; perdas: Exercito; tipos: readonly TipoUnidade[] }) {
   return (
     <tr className="border-t border-couro/60">
       <th className="py-1.5 pr-2 text-left font-normal text-pergaminho-escuro">{rotulo}</th>
-      {TIPOS_UNIDADE.map((t) => (
+      {tipos.map((t) => (
         <td key={t} className="px-1 py-1.5 text-center tabular-nums">
           {exercito[t]}
           {perdas[t] > 0 && <span className="block text-xs text-red-300">−{perdas[t]}</span>}
@@ -31,6 +31,10 @@ function LinhaHeroi({ lado, heroi }: { lado: string; heroi: HeroiNoRelatorio }) 
 /** Detalhe de uma batalha: exércitos, perdas, forças, modificadores, heróis e saque. */
 export default function DetalheRelatorio({ relatorio, nomeDefensor }: { relatorio: Relatorio; nomeDefensor: string }) {
   const d = relatorio.dados;
+  // Relatórios antigos têm só os três tipos; os novos podem ter recrutas e elites. Mostra as colunas que aparecem.
+  const atacante = exercito(d.atacante);
+  const defensor = exercito(d.defensor);
+  const tipos = TIPOS_UNIDADE.filter((t) => qualidadeDaUnidade(t) === 'soldado' || atacante[t] > 0 || defensor[t] > 0);
   const saqueTotal = RECURSOS.reduce((s, r) => s + d.saque[r], 0);
   const bonus: string[] = [];
   if (d.terreno !== 'planicie') bonus.push(`${TERRENOS_INFO[d.terreno].icone} ${TERRENOS_INFO[d.terreno].efeito}`);
@@ -57,16 +61,17 @@ export default function DetalheRelatorio({ relatorio, nomeDefensor }: { relatori
         <thead>
           <tr className="text-xs text-pergaminho-escuro">
             <th />
-            {TIPOS_UNIDADE.map((t) => (
-              <th key={t} className="px-1 font-normal">
+            {tipos.map((t) => (
+              <th key={t} className="px-1 font-normal" title={UNIDADES_INFO[t].plural}>
                 <Icone de={UNIDADES_INFO[t].icone} />
+                {UNIDADES_INFO[t].marca}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          <LinhaExercito rotulo="Atacante" exercito={d.atacante} perdas={d.perdasAtacante} />
-          <LinhaExercito rotulo={nomeDefensor} exercito={d.defensor} perdas={d.perdasDefensor} />
+          <LinhaExercito rotulo="Atacante" exercito={atacante} perdas={exercito(d.perdasAtacante)} tipos={tipos} />
+          <LinhaExercito rotulo={nomeDefensor} exercito={defensor} perdas={exercito(d.perdasDefensor)} tipos={tipos} />
         </tbody>
       </table>
 

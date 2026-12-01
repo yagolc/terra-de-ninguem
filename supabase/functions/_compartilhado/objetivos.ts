@@ -16,6 +16,7 @@ import {
 } from '../../../packages/regras/src/index.ts';
 import { avancarAteAgora, carregarCidade, herdeiroDoTrono, SALA_PRINCIPAL, salvarCidade } from './cidade.ts';
 import type { Transacao } from './db.ts';
+import { somaTropas } from './unidades.ts';
 
 /** Sorteia o objetivo do jogador na temporada, se ele ainda não tiver um. */
 export async function garantirObjetivo(tx: Transacao, temporadaId: string, jogadorId: string): Promise<void> {
@@ -105,7 +106,7 @@ export async function atualizarPlacar(tx: Transacao, temporadaId: string): Promi
   for (const t of territorios) territoriosPorRegiao.set(t.regiao_id, (territoriosPorRegiao.get(t.regiao_id) ?? 0) + 1);
 
   const tropas = await tx<{ territorio_id: string; dono_id: string; total: number }[]>`
-    select territorio_id, dono_id, (lanceiro + arqueiro + cavalaria)::int as total
+    select territorio_id, dono_id, (${tx.unsafe(somaTropas())})::int as total
       from tropas where temporada_id = ${temporadaId} and dono_id is not null`;
   const vitorias = await tx<{ jogador_id: string; vitorias: number }[]>`
     select jogador_id, count(*)::int as vitorias from (

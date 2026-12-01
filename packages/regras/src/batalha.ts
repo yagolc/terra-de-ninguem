@@ -1,5 +1,5 @@
 import { BALANCEAMENTO } from './balanceamento.ts';
-import { TIPOS_UNIDADE, type Exercito, type Terreno, type TipoUnidade } from './tipos.ts';
+import { TIPOS_UNIDADE, classeDaUnidade, type Exercito, type Terreno, type TipoUnidade } from './tipos.ts';
 import { multiplicadorVantagem } from './unidades.ts';
 import { mapearExercito, totalUnidades } from './util.ts';
 
@@ -35,7 +35,7 @@ export function forcaDefesa(
     (cidadeLivre ? 1 + BALANCEAMENTO.povoados.cidadeLivre.bonusDefesa : 1);
 
   return TIPOS_UNIDADE.reduce((soma, tipo) => {
-    const bonusTipo = terreno === 'floresta' && tipo === 'arqueiro' ? 1 + bonusFlorestaArqueiro : 1;
+    const bonusTipo = terreno === 'floresta' && classeDaUnidade(tipo) === 'arqueiro' ? 1 + bonusFlorestaArqueiro : 1;
     return soma + defensor[tipo] * BALANCEAMENTO.unidades[tipo].defesa * vantagemContra(tipo, atacante) * bonusTipo;
   }, 0) * bonusGeral;
 }

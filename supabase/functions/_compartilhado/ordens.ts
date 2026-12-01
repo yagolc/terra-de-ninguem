@@ -19,6 +19,7 @@ import type { CidadeAvancada, Temporada } from './cidade.ts';
 import { sql, type Transacao } from './db.ts';
 import { ErroDoJogo } from './http.ts';
 import { fimDoPacto } from './pombos.ts';
+import { COLUNAS_TROPAS, tropasDaLinha } from './unidades.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,6 +34,12 @@ type MarchaComOrdem = {
   lanceiro: number;
   arqueiro: number;
   cavalaria: number;
+  lanceiro_recruta: number;
+  arqueiro_recruta: number;
+  cavalaria_recruta: number;
+  lanceiro_elite: number;
+  arqueiro_elite: number;
+  cavalaria_elite: number;
   partida_em: Date;
   chegada_em: Date;
   partida_x: number | null;
@@ -43,7 +50,7 @@ type MarchaComOrdem = {
   heroi_id: string | null;
 };
 
-const COLUNAS = `id, temporada_id, jogador_id, origem_id, destino_id, tipo, status, lanceiro, arqueiro, cavalaria, partida_em,
+const COLUNAS = `id, temporada_id, jogador_id, origem_id, destino_id, tipo, status, ${COLUNAS_TROPAS}, partida_em,
   chegada_em, partida_x, partida_y, ordem, ordem_destino_id, ordem_chega_em, heroi_id`;
 
 async function pontos(tx: Transacao, ids: string[]): Promise<Map<string, Ponto>> {
@@ -123,7 +130,7 @@ export async function ordenarMarcha(
     const [alvo] = await tx<{ dono_id: string | null; cidade_principal: boolean }[]>`
       select dono_id, cidade_principal from territorios where id = ${novoDestino} and temporada_id = ${temporada.id}`;
     if (!alvo) throw new ErroDoJogo('Território desconhecido.');
-    const tropas = exercito({ lanceiro: m!.lanceiro, arqueiro: m!.arqueiro, cavalaria: m!.cavalaria });
+    const tropas = tropasDaLinha(m!);
     const [escudo] = alvo.dono_id
       ? await tx<{ ate: Date }[]>`
           select ate from protecoes where temporada_id = ${temporada.id} and jogador_id = ${alvo.dono_id} and tipo = 'escudo'`
@@ -176,7 +183,7 @@ async function aplicarOrdem(id: string): Promise<boolean> {
       : [];
     const bonus =
       efeitosRaca(cidade?.raca ?? null).velocidade + (heroi ? bonusHeroi({ pontos: lerPontos(heroi.pontos) }, 'desbravador') : 0);
-    const tropas = exercito({ lanceiro: m.lanceiro, arqueiro: m.arqueiro, cavalaria: m.cavalaria });
+    const tropas = tropasDaLinha(m);
     const chegada = quando + duracaoMarchaMs(aqui, centros.get(destinoNovo)!, tropas, bonus);
     if (m.ordem === 'recuar') {
       // Volta para casa: vira retorno (sai do destino antigo só para o mapa saber de onde vinha).

@@ -1,6 +1,6 @@
 import { BALANCEAMENTO } from './balanceamento.ts';
 import { habitantesLivres } from './producao.ts';
-import type { EstadoCidade, LoteTreino, Recursos, TipoUnidade, Verificacao } from './tipos.ts';
+import { qualidadeDaUnidade, type EstadoCidade, type LoteTreino, type Recursos, type TipoUnidade, type Verificacao } from './tipos.ts';
 import { mapearRecursos, temRecursos } from './util.ts';
 
 export function custoTreino(tipo: TipoUnidade, quantidade: number): Recursos {
@@ -34,7 +34,8 @@ export type MotivoRecusaTreino =
   | 'sem_quartel'
   | 'recursos_insuficientes'
   | 'populacao_insuficiente'
-  | 'quartel_cheio';
+  | 'quartel_cheio'
+  | 'quartel_baixo';
 
 /**
  * Confere se a cidade pode treinar o lote: precisa de quartel, vaga na fila, recursos, vaga no Quartel e habitantes
@@ -58,6 +59,8 @@ export function verificarTreino(entrada: {
   if (entrada.noAcampamento && !entrada.noAcampamento.pronto) return { ok: false, motivo: 'sem_acampamento' };
   if (!Number.isInteger(quantidade) || quantidade < 1) return { ok: false, motivo: 'quantidade_invalida' };
   if (cidade.predios.quartel < 1) return { ok: false, motivo: 'sem_quartel' };
+  // Elite pede um Quartel mais alto (a qualidade da tropa, desde a temporada 6).
+  if (cidade.predios.quartel < BALANCEAMENTO.qualidades[qualidadeDaUnidade(tipo)].quartelMinimo) return { ok: false, motivo: 'quartel_baixo' };
   if (fila.length >= BALANCEAMENTO.treino.maxLotesNaFila) return { ok: false, motivo: 'fila_cheia' };
 
   const custo = custoTreino(tipo, quantidade);

@@ -133,6 +133,7 @@ import { atualizarReporte, enviarReporte, votarReporte } from '../_compartilhado
 import { salvarPerfil } from '../_compartilhado/perfil.ts';
 import { fimDoPacto, terrasParaMarchar } from '../_compartilhado/pombos.ts';
 import { recolherReforco } from '../_compartilhado/reforcos.ts';
+import { colunasDe } from '../_compartilhado/unidades.ts';
 import { ordenarMarcha, pombosVoando } from '../_compartilhado/ordens.ts';
 import { enviarCaravana } from '../_compartilhado/caravanas.ts';
 import { acordosAtivos, romperAcordos, rotaEntreCidades } from '../_compartilhado/comercio.ts';
@@ -223,9 +224,8 @@ async function enviarMarcha(
       );
     const chegada = agora + duracaoMarchaMs(origem, destino, enviar, bonusVelocidade + inverno(temporada, agora), multiplicadorEstrada(temEstrada(origemId), temEstrada(destinoId)));
     const [marcha] = await tx<{ id: string }[]>`
-      insert into marchas (temporada_id, jogador_id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria, partida_em, chegada_em, heroi_id)
-      values (${temporada.id}, ${jogadorId}, ${origemId}, ${destinoId}, 'movimento',
-              ${enviar.lanceiro}, ${enviar.arqueiro}, ${enviar.cavalaria}, ${new Date(agora)}, ${new Date(chegada)}, ${heroiId})
+      insert into marchas ${tx({ temporada_id: temporada.id, jogador_id: jogadorId, origem_id: origemId, destino_id: destinoId, tipo: 'movimento',
+                                 ...colunasDe(enviar), partida_em: new Date(agora), chegada_em: new Date(chegada), heroi_id: heroiId })}
       returning id`;
     await embarcarHeroi(tx, heroiId, marcha!.id);
     return chegada;
@@ -245,9 +245,8 @@ async function enviarMarcha(
     grupo!.tropas = mapearExercito((t) => grupo!.tropas[t] - enviar[t]);
     const chegada = agora + duracaoMarchaMs(origem, destino, enviar, efeitosRaca(c.carregada.raca).velocidade + inverno(temporada, agora));
     await tx`
-      insert into marchas (temporada_id, jogador_id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria, partida_em, chegada_em)
-      values (${temporada.id}, ${jogadorId}, ${origemId}, ${destinoId}, 'reforco',
-              ${enviar.lanceiro}, ${enviar.arqueiro}, ${enviar.cavalaria}, ${new Date(agora)}, ${new Date(chegada)})`;
+      insert into marchas ${tx({ temporada_id: temporada.id, jogador_id: jogadorId, origem_id: origemId, destino_id: destinoId, tipo: 'reforco',
+                                 ...colunasDe(enviar), partida_em: new Date(agora), chegada_em: new Date(chegada) })}`;
     return chegada;
   }
 
@@ -286,9 +285,8 @@ async function enviarMarcha(
   grupo!.tropas = mapearExercito((t) => grupo!.tropas[t] - enviar[t]);
   const chegada = agora + duracaoMarchaMs(origem, destino, enviar, bonusVelocidade + inverno(temporada, agora));
   const [marcha] = await tx<{ id: string }[]>`
-    insert into marchas (temporada_id, jogador_id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria, partida_em, chegada_em, heroi_id)
-    values (${temporada.id}, ${jogadorId}, ${origemId}, ${destinoId}, ${tipo},
-            ${enviar.lanceiro}, ${enviar.arqueiro}, ${enviar.cavalaria}, ${new Date(agora)}, ${new Date(chegada)}, ${heroiId})
+    insert into marchas ${tx({ temporada_id: temporada.id, jogador_id: jogadorId, origem_id: origemId, destino_id: destinoId, tipo,
+                               ...colunasDe(enviar), partida_em: new Date(agora), chegada_em: new Date(chegada), heroi_id: heroiId })}
     returning id`;
   await embarcarHeroi(tx, heroiId, marcha!.id);
   await tx`delete from protecoes where temporada_id = ${temporada.id} and jogador_id = ${jogadorId} and tipo = 'escudo'`;

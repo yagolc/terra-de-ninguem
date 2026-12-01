@@ -4,7 +4,7 @@ import { BALANCEAMENTO } from './balanceamento.ts';
 import { resolverBatalha } from './batalha.ts';
 import { analisarDefesa, duracaoReconhecimentoMs, verificarReconhecimento } from './reconhecimento.ts';
 import { TERRENOS, TIPOS_UNIDADE } from './tipos.ts';
-import { HORA_MS, MINUTO_MS, exercito } from './util.ts';
+import { HORA_MS, MINUTO_MS, exercito, mapearExercito } from './util.ts';
 
 describe('verificarReconhecimento', () => {
   const base = { origemDoJogador: true, vizinhos: true, alvoProprio: false, ouro: 100 };
@@ -32,8 +32,8 @@ describe('duracaoReconhecimentoMs', () => {
 describe('analisarDefesa', () => {
   it('território vazio cai com uma unidade de qualquer tipo', () => {
     expect(analisarDefesa({ defensor: exercito(), terreno: 'planicie', nivelMuralha: 0 })).toEqual({
-      necessariosParaConquistar: exercito({ lanceiro: 1, arqueiro: 1, cavalaria: 1 }),
-      necessariosParaVencer: exercito({ lanceiro: 1, arqueiro: 1, cavalaria: 1 }),
+      necessariosParaConquistar: mapearExercito(() => 1),
+      necessariosParaVencer: mapearExercito(() => 1),
       melhorTipo: null,
     });
   });

@@ -10,6 +10,7 @@ import {
 } from '../../../packages/regras/src/index.ts';
 import { avancarAteAgora, carregarCidade, grupoEm, salvarCidade, type CidadeAvancada } from './cidade.ts';
 import { sql, type Transacao } from './db.ts';
+import { colunasDe, somaTropas } from './unidades.ts';
 
 /** Jogadores (fora o dono e `exceto`) com tropas paradas no território: os reforços que defendem junto. */
 export async function donosDeReforcos(
@@ -22,7 +23,7 @@ export async function donosDeReforcos(
     select distinct dono_id from tropas
      where territorio_id = ${territorioId} and dono_id is not null and dono_id <> ${donoId}
        and (${exceto}::uuid is null or dono_id <> ${exceto}::uuid)
-       and lanceiro + arqueiro + cavalaria > 0`;
+       and ${tx.unsafe(somaTropas())} > 0`;
   return linhas.map((l) => l.dono_id);
 }
 
@@ -44,9 +45,16 @@ export async function recolherReforco(tx: Transacao, c: CidadeAvancada, territor
   const chegada = agora + duracaoMarchaMs(de, para, tropas, efeitosRaca(c.carregada.raca).velocidade);
   grupo.tropas = exercito();
   await tx`
-    insert into marchas (temporada_id, jogador_id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria, partida_em, chegada_em)
-    values (${c.carregada.temporadaId}, ${c.carregada.jogadorId}, ${territorioId}, ${casa}, 'retorno',
-            ${tropas.lanceiro}, ${tropas.arqueiro}, ${tropas.cavalaria}, ${new Date(agora)}, ${new Date(chegada)})`;
+    insert into marchas ${tx({
+      temporada_id: c.carregada.temporadaId,
+      jogador_id: c.carregada.jogadorId,
+      origem_id: territorioId,
+      destino_id: casa,
+      tipo: 'retorno',
+      ...colunasDe(tropas),
+      partida_em: new Date(agora),
+      chegada_em: new Date(chegada),
+    })}`;
   return totalUnidades(tropas);
 }
 
@@ -67,7 +75,7 @@ export async function devolverReforcosSemAcesso(temporadaId: string, erros: stri
   const fora = await sql<{ dono_id: string; territorio_id: string }[]>`
     select tr.dono_id, tr.territorio_id from tropas tr join territorios te on te.id = tr.territorio_id
      where tr.temporada_id = ${temporadaId} and tr.dono_id is not null and te.dono_id is distinct from tr.dono_id
-       and tr.lanceiro + tr.arqueiro + tr.cavalaria > 0`;
+       and ${sql.unsafe(somaTropas('tr.'))} > 0`;
   for (const r of fora) {
     try {
       await sql.begin(async (tx) => {

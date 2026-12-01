@@ -1,6 +1,9 @@
 import {
   avaliarObjetivo,
   cidadesAlheiasPorRegiao,
+  exercito,
+  totalUnidades,
+  type Exercito,
   monopolioComercial,
   relogioDoObjetivo,
   type AvaliacaoObjetivo,
@@ -14,6 +17,7 @@ import { bandeiraDoJogador, COLUNAS_BANDEIRA, nomeDoTitulo, type LinhaBandeira }
 import { chamarFuncao } from './funcoes';
 import { cidadesNaTemporada, comCorDaSala, SALA_PRINCIPAL, salaEscolhida } from './salas';
 import { supabase } from './supabase';
+import { COLUNAS_TROPAS } from './tropas';
 
 export type LinhaPlacar = {
   jogadorId: string;
@@ -125,10 +129,10 @@ async function buscar(jogadorId: string): Promise<DadosTemporada | null> {
       .returns<{ id: string; regiao_id: string; dono_id: string | null; cidade_principal: boolean }[]>(),
     supabase
       .from('tropas')
-      .select('territorio_id, lanceiro, arqueiro, cavalaria')
+      .select(`territorio_id, ${COLUNAS_TROPAS}`)
       .eq('temporada_id', temporada.id)
       .eq('dono_id', jogadorId)
-      .returns<{ territorio_id: string; lanceiro: number; arqueiro: number; cavalaria: number }[]>(),
+      .returns<({ territorio_id: string } & Exercito)[]>(),
     // O RLS devolve só as batalhas em que o jogador lutou.
     supabase
       .from('relatorios')
@@ -188,7 +192,7 @@ async function buscar(jogadorId: string): Promise<DadosTemporada | null> {
         .filter((t) => t.dono_id === jogadorId)
         .map((t) => {
           const aqui = tropas.data.find((x) => x.territorio_id === t.id);
-          return { id: t.id, regiaoId: t.regiao_id, minhasTropas: aqui ? aqui.lanceiro + aqui.arqueiro + aqui.cavalaria : 0 };
+          return { id: t.id, regiaoId: t.regiao_id, minhasTropas: aqui ? totalUnidades(exercito(aqui)) : 0 };
         }),
       vitoriasContraJogadores: batalhas.data.filter((b) =>
         b.vencedor === 'atacante' ? b.atacante_id === jogadorId && b.defensor_id !== null : b.defensor_id === jogadorId,

@@ -3,7 +3,11 @@ import {
   MENSAGENS_TREINO,
   cancelarTreino,
   RECURSOS,
-  TIPOS_UNIDADE,
+  CLASSES_UNIDADE,
+  QUALIDADES,
+  tipoDaUnidade,
+  type ClasseUnidade,
+  type Qualidade,
   consumoComidaHora,
   soldoOuroHora,
   custoTreino,
@@ -20,7 +24,7 @@ import {
 import { useState } from 'react';
 import { imagemDoTreino } from '../lib/arte';
 import Ilustracao from './Ilustracao';
-import { RECURSOS_INFO, UNIDADES_INFO, formatarDuracao, formatarNumero, formatarTaxa, listarRecursos } from '../lib/textos';
+import { CLASSES_INFO, QUALIDADES_INFO, RECURSOS_INFO, UNIDADES_INFO, formatarDuracao, formatarNumero, formatarTaxa, listarRecursos } from '../lib/textos';
 import { COR_RECURSO } from '../lib/icones';
 import Icone from './Icone';
 import JanelaConfirmacao from './JanelaConfirmacao';
@@ -50,7 +54,10 @@ function maximoTreinavel(cidade: EstadoCidade, tipo: TipoUnidade, soldados: numb
 
 /** Exército do jogador e treino de tropas no quartel. */
 export default function PainelQuartel({ cidade, tropas, emMarcha, fila, acampamento, soldados, agora, ocupado, onTreinar, onCancelar }: Props) {
-  const [tipo, setTipo] = useState<TipoUnidade>('lanceiro');
+  // O tipo treinado sai da classe (aba) e da qualidade (recruta, soldado, elite).
+  const [classe, setClasse] = useState<ClasseUnidade>('lanceiro');
+  const [qualidade, setQualidade] = useState<Qualidade>('soldado');
+  const tipo: TipoUnidade = tipoDaUnidade(classe, qualidade);
   const [noAcampamento, setNoAcampamento] = useState(false);
   const acampamentoPronto = !!acampamento && acampamento.prontoEm <= agora;
   const destinoAcampamento = noAcampamento && acampamentoPronto;
@@ -83,19 +90,29 @@ export default function PainelQuartel({ cidade, tropas, emMarcha, fila, acampame
   });
   const custo = custoTreino(tipo, quantidade);
   const atributos = BALANCEAMENTO.unidades[tipo];
-  const imagem = imagemDoTreino(tipo);
+  const imagem = imagemDoTreino(classe);
 
   return (
     <section className="rounded-xl border border-couro bg-carvao/90 p-4">
       <h2 className="font-titulo text-lg text-ouro">Exército</h2>
       <ul className="mt-2 grid grid-cols-3 gap-2 text-center">
-        {TIPOS_UNIDADE.map((t) => (
-          <li key={t} className="rounded-lg bg-noite/60 px-2 py-1.5">
-            <Icone de={UNIDADES_INFO[t].icone} tamanho={22} className="text-ouro-claro" />
-            <div className="font-semibold tabular-nums">{tropas[t]}</div>
-            <div className="text-[11px] text-pergaminho-escuro">{UNIDADES_INFO[t].plural}</div>
-          </li>
-        ))}
+        {CLASSES_UNIDADE.map((c) => {
+          // Total da classe e, embaixo, quantos são recrutas e elites.
+          const doTipo = (q: Qualidade) => tropas[tipoDaUnidade(c, q)];
+          return (
+            <li key={c} className="rounded-lg bg-noite/60 px-2 py-1.5">
+              <Icone de={CLASSES_INFO[c].icone} tamanho={22} className="text-ouro-claro" />
+              <div className="font-semibold tabular-nums">{QUALIDADES.reduce((s, q) => s + doTipo(q), 0)}</div>
+              <div className="text-[11px] text-pergaminho-escuro">{CLASSES_INFO[c].plural}</div>
+              {(doTipo('recruta') > 0 || doTipo('elite') > 0) && (
+                <div className="text-[10px] tabular-nums text-pergaminho-escuro">
+                  {doTipo('elite') > 0 && `${doTipo('elite')}★ `}
+                  {doTipo('soldado')} {doTipo('recruta') > 0 && ` ${doTipo('recruta')}ʳ`}
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
       <p className={`mt-1.5 text-xs ${exercito >= vagas ? 'text-ouro-claro' : 'text-pergaminho-escuro'}`}>
         Exército: {exercito}/{vagas} vagas do Quartel{exercito >= vagas ? ' (cheio: evolua o Quartel para treinar mais)' : ''}.
@@ -109,20 +126,41 @@ export default function PainelQuartel({ cidade, tropas, emMarcha, fila, acampame
 
       <h3 className="mt-4 text-sm font-semibold">Treinar</h3>
       <div role="tablist" className="mt-1.5 grid grid-cols-3 gap-1 rounded-lg bg-noite/70 p-1">
-        {TIPOS_UNIDADE.map((t) => (
+        {CLASSES_UNIDADE.map((c) => (
           <button
-            key={t}
+            key={c}
             role="tab"
-            aria-selected={t === tipo}
+            aria-selected={c === classe}
             onClick={() => {
-              setTipo(t);
+              setClasse(c);
               setQuantidade(1);
             }}
-            className={`rounded-md px-1 py-1.5 text-xs font-medium ${t === tipo ? 'bg-couro text-ouro' : 'text-pergaminho-escuro hover:text-pergaminho'}`}
+            className={`rounded-md px-1 py-1.5 text-xs font-medium ${c === classe ? 'bg-couro text-ouro' : 'text-pergaminho-escuro hover:text-pergaminho'}`}
           >
-            <Icone de={UNIDADES_INFO[t].icone} /> {UNIDADES_INFO[t].nome}
+            <Icone de={CLASSES_INFO[c].icone} /> {CLASSES_INFO[c].nome}
           </button>
         ))}
+      </div>
+      <div className="mt-1 grid grid-cols-3 gap-1" role="radiogroup" aria-label="Qualidade">
+        {QUALIDADES.map((q) => {
+          const travada = cidade.predios.quartel < BALANCEAMENTO.qualidades[q].quartelMinimo;
+          return (
+            <button
+              key={q}
+              role="radio"
+              aria-checked={q === qualidade}
+              disabled={travada}
+              title={travada ? `Pede o Quartel ${BALANCEAMENTO.qualidades[q].quartelMinimo}.` : QUALIDADES_INFO[q].descricao}
+              onClick={() => {
+                setQualidade(q);
+                setQuantidade(1);
+              }}
+              className={`rounded-md border px-1 py-1 text-[11px] ${q === qualidade ? 'border-ouro text-ouro' : 'border-couro text-pergaminho-escuro hover:text-pergaminho'} disabled:opacity-40`}
+            >
+              {travada && <Icone de="🔒" />} {QUALIDADES_INFO[q].nome} {QUALIDADES_INFO[q].marca}
+            </button>
+          );
+        })}
       </div>
 
       <div className="mt-2 flex items-center gap-3">

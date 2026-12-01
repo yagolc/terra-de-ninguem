@@ -4,7 +4,7 @@ import {
   TIPOS_ESPECIALIDADE,
   TIPOS_ESTRUTURA,
   TIPOS_RACA,
-  TIPOS_UNIDADE,
+  CLASSES_UNIDADE,
   capacidadeArmazem,
   custoTreinoHeroi,
   limitePopulacao,
@@ -109,7 +109,7 @@ export default function Regras() {
               </tr>
             </thead>
             <tbody>
-              {TIPOS_UNIDADE.map((t) => (
+              {CLASSES_UNIDADE.map((t) => (
                 <tr key={t} className="border-t border-couro/60">
                   <td className="whitespace-nowrap py-1 pr-2">
                     <Icone de={UNIDADES_INFO[t].icone} /> {UNIDADES_INFO[t].nome}
@@ -123,6 +123,14 @@ export default function Regras() {
             </tbody>
           </table>
         </div>
+        <p>
+          <b>Qualidade:</b> cada tropa pode ser treinada como <b>recruta</b> ({num(B.qualidades.recruta.forca)}× de força, custo ×
+          {num(B.qualidades.recruta.custo)}, treino 3× mais rápido e quase sem soldo), <b>soldado</b> (a tabela acima) ou <b>elite</b> (
+          {num(B.qualidades.elite.forca)}× de força, custo ×{num(B.qualidades.elite.custo)} mais {B.qualidades.elite.ouroPorUnidade}{' '}
+          <Icone de="🪙" /> por unidade, treino {B.qualidades.elite.tempo}× mais lento e soldo ×{B.qualidades.elite.soldo}; pede o Quartel{' '}
+          {B.qualidades.elite.quartelMinimo}). Com o teto do Quartel, você escolhe entre muitos e baratos ou poucos e fortes. O triângulo
+          vale entre as classes, de qualquer qualidade.
+        </p>
         <p>
           <b>Triângulo de vantagens:</b> <Icone de="🔱" /> lanceiro vence <Icone de="🐎" /> cavalaria, <Icone de="🐎" /> cavalaria vence <Icone de="🏹" /> arqueiro, <Icone de="🏹" /> arqueiro vence <Icone de="🔱" /> lanceiro.
           Contra o tipo que vence, a unidade luta {B.batalha.multiplicadorVantagem}× melhor. Misture as tropas.

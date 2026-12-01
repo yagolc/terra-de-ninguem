@@ -2,6 +2,7 @@ import {
   BALANCEAMENTO,
   MENSAGENS_ATAQUE,
   TIPOS_UNIDADE,
+  qualidadeDaUnidade,
   bonusHeroi,
   duracaoMarchaMs,
   efeitosRaca,
@@ -218,7 +219,7 @@ export default function PainelAtaque({ dados, alvoId, meuId, agora, onVoltar, on
           )}
 
           <ul className="space-y-2">
-            {TIPOS_UNIDADE.map((t) => (
+            {TIPOS_UNIDADE.filter((t) => disponiveis[t] > 0 || qualidadeDaUnidade(t) === 'soldado').map((t) => (
               <li key={t} className="flex items-center gap-2">
                 <span className="w-28 text-sm">
                   <Icone de={UNIDADES_INFO[t].icone} /> {UNIDADES_INFO[t].plural}

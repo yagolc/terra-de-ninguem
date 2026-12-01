@@ -1,6 +1,11 @@
 import {
   BALANCEAMENTO,
+  TIPOS_UNIDADE,
+  classeDaUnidade,
+  qualidadeDaUnidade,
+  type ClasseUnidade,
   type Especialidade,
+  type Qualidade,
   type Objetivo,
   type Raca,
   type Recurso,
@@ -62,11 +67,40 @@ export const PREDIOS: Record<TipoPredio, { nome: string; icone: string; descrica
   pombal: { nome: 'Pombal', icone: '🕊️', descricao: 'Pombos-correio levam cartas e propostas de pacto aos outros jogadores.' },
 };
 
-export const UNIDADES_INFO: Record<TipoUnidade, { nome: string; plural: string; icone: string; descricao: string }> = {
+/** As três classes de tropa (o triângulo de vantagens). */
+export const CLASSES_INFO: Record<ClasseUnidade, { nome: string; plural: string; icone: string; descricao: string }> = {
   lanceiro: { nome: 'Lanceiro', plural: 'Lanceiros', icone: '🔱', descricao: 'Barato e bom na defesa. Vence a cavalaria.' },
   arqueiro: { nome: 'Arqueiro', plural: 'Arqueiros', icone: '🏹', descricao: 'Dano alto, pouca resistência. Vence lanceiros.' },
   cavalaria: { nome: 'Cavalaria', plural: 'Cavalaria', icone: '🐎', descricao: 'Rápida, cara, ótima no saque. Vence arqueiros.' },
 };
+
+/** Qualidades das tropas (desde a temporada 6); `marca` vai depois do ícone nas listas curtas. */
+export const QUALIDADES_INFO: Record<Qualidade, { nome: string; marca: string; descricao: string }> = {
+  recruta: {
+    nome: 'Recruta',
+    marca: 'ʳ',
+    descricao: `Fraco (×${String(BALANCEAMENTO.qualidades.recruta.forca).replace('.', ',')} de força), mas barato, rápido de treinar e quase sem soldo.`,
+  },
+  soldado: { nome: 'Soldado', marca: '', descricao: 'O de sempre: força, custo e soldo normais.' },
+  elite: {
+    nome: 'Elite',
+    marca: '★',
+    descricao: `Forte (×${String(BALANCEAMENTO.qualidades.elite.forca).replace('.', ',')} de força), mas caro, lento de treinar e com soldo alto. Pede o Quartel ${BALANCEAMENTO.qualidades.elite.quartelMinimo}.`,
+  },
+};
+
+/** Os nove tipos de tropa: o nome da classe com a qualidade ("Lanceiro de elite", "Arqueiros recrutas"). */
+export const UNIDADES_INFO: Record<TipoUnidade, { nome: string; plural: string; icone: string; marca: string; descricao: string }> =
+  Object.fromEntries(
+    TIPOS_UNIDADE.map((t) => {
+      const c = CLASSES_INFO[classeDaUnidade(t)];
+      const q = qualidadeDaUnidade(t);
+      const cavalaria = classeDaUnidade(t) === 'cavalaria';
+      const nome = q === 'soldado' ? c.nome : q === 'elite' ? `${c.nome} de elite` : `${c.nome} recruta`;
+      const plural = q === 'soldado' ? c.plural : q === 'elite' ? `${c.plural} de elite` : cavalaria ? 'Cavalaria recruta' : `${c.plural} recrutas`;
+      return [t, { nome, plural, icone: c.icone, marca: QUALIDADES_INFO[q].marca, descricao: q === 'soldado' ? c.descricao : `${c.descricao} ${QUALIDADES_INFO[q].descricao}` }];
+    }),
+  ) as Record<TipoUnidade, { nome: string; plural: string; icone: string; marca: string; descricao: string }>;
 
 export const ESTRUTURAS_INFO: Record<TipoEstrutura, { nome: string; icone: string; descricao: string }> = {
   torre: {

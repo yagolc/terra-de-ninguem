@@ -43,6 +43,7 @@ export const MENSAGENS_TREINO: Record<MotivoRecusaTreino, string> = {
   sem_quartel: 'Construa um Quartel primeiro.',
   recursos_insuficientes: 'Recursos insuficientes.',
   populacao_insuficiente: 'Não há habitantes livres suficientes.',
+  quartel_baixo: `Tropas de elite pedem o Quartel ${BALANCEAMENTO.qualidades.elite.quartelMinimo}.`,
   quartel_cheio: 'O Quartel não tem vaga para tantos soldados: evolua o Quartel ou perca alguns em batalha.',
 };
 

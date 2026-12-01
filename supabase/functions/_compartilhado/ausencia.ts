@@ -14,6 +14,7 @@ import { SALA_PRINCIPAL, avancarAteAgora, carregarCidade, grupoEm, salvarCidade 
 import { sql, type Transacao } from './db.ts';
 import { posicionarHeroi } from './herois.ts';
 import { trocarMiliciaLocal } from './milicia.ts';
+import { colunasDe, somaTropas } from './unidades.ts';
 
 /**
  * O jogador apareceu na partida (a temporada do site, ou a da Sala principal): grava `visto_em` e, se ele estava
@@ -68,9 +69,9 @@ async function rebelar(tx: Transacao, temporadaId: string, jogadorId: string, ag
   await tx`select id from territorios where id = ${alvo} for update`;
   // Exército de cada jogador ativo da temporada (parado e em marcha), para a guarnição acompanhar o ritmo do jogo.
   const ativos = await tx<{ soldados: number }[]>`
-    select (coalesce((select sum(lanceiro + arqueiro + cavalaria) from tropas
+    select (coalesce((select sum(${tx.unsafe(somaTropas())}) from tropas
                        where temporada_id = c.temporada_id and dono_id = c.jogador_id), 0)
-          + coalesce((select sum(lanceiro + arqueiro + cavalaria) from marchas
+          + coalesce((select sum(${tx.unsafe(somaTropas())}) from marchas
                        where temporada_id = c.temporada_id and jogador_id = c.jogador_id and status = 'a_caminho'), 0))::int as soldados
       from cidades c where c.temporada_id = ${temporadaId} and c.ausente_desde is null`;
   const grupo = grupoEm(c, alvo);
@@ -87,8 +88,7 @@ async function rebelar(tx: Transacao, temporadaId: string, jogadorId: string, ag
      where territorio_id = ${alvo}`;
   if (totalUnidades(guarnicao) > 0) {
     await tx`
-      insert into tropas (temporada_id, territorio_id, dono_id, lanceiro, arqueiro, cavalaria)
-      values (${temporadaId}, ${alvo}, null, ${guarnicao.lanceiro}, ${guarnicao.arqueiro}, ${guarnicao.cavalaria})`;
+      insert into tropas ${tx({ temporada_id: temporadaId, territorio_id: alvo, dono_id: null, ...colunasDe(guarnicao) })}`;
   }
   if (c.carregada.heroi?.territorioId === alvo) {
     await posicionarHeroi(tx, c.carregada.heroi.id, { territorioId: cidadeId, marchaId: null });

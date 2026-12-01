@@ -17,6 +17,7 @@ import {
   type Raca,
 } from '../../../packages/regras/src/index.ts';
 import { sql, type Transacao } from '../_compartilhado/db.ts';
+import { COLUNAS_TROPAS, colunasDe, tropasDaLinha } from '../_compartilhado/unidades.ts';
 import { darExperiencia, heroiDoJogador, heroiNoRelatorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
 
 /** Marchas que podem se encontrar: as que levam tropas para a frente (não batedores nem tropas voltando para casa). */
@@ -32,12 +33,18 @@ type MarchaNaEstrada = {
   lanceiro: number;
   arqueiro: number;
   cavalaria: number;
+  lanceiro_recruta: number;
+  arqueiro_recruta: number;
+  cavalaria_recruta: number;
+  lanceiro_elite: number;
+  arqueiro_elite: number;
+  cavalaria_elite: number;
   partida_em: Date;
   chegada_em: Date;
   heroi_id: string | null;
 };
 
-const tropasDa = (m: MarchaNaEstrada): Exercito => exercito({ lanceiro: m.lanceiro, arqueiro: m.arqueiro, cavalaria: m.cavalaria });
+const tropasDa = (m: MarchaNaEstrada): Exercito => tropasDaLinha(m);
 const trajeto = (m: MarchaNaEstrada) => ({ partida: m.partida_em.getTime(), chegada: m.chegada_em.getTime() });
 
 /** Os dois têm algum acordo em vigor (não agressão, acesso militar ou comércio)? Então passam um pelo outro. */
@@ -61,7 +68,7 @@ async function heroiDaMarcha(tx: Transacao, m: MarchaNaEstrada): Promise<HeroiSa
  */
 async function darMeiaVolta(tx: Transacao, m: MarchaNaEstrada, sobreviventes: Exercito, quando: number) {
   if (totalUnidades(sobreviventes) === 0) {
-    await tx`update marchas set status = 'concluida', lanceiro = 0, arqueiro = 0, cavalaria = 0 where id = ${m.id}`;
+    await tx`update marchas set status = 'concluida', ${tx(colunasDe(exercito()))} where id = ${m.id}`;
     return;
   }
   const duracao = m.chegada_em.getTime() - m.partida_em.getTime();
@@ -69,7 +76,7 @@ async function darMeiaVolta(tx: Transacao, m: MarchaNaEstrada, sobreviventes: Ex
   await tx`
     update marchas
        set tipo = 'retorno', origem_id = ${m.destino_id}, destino_id = ${m.origem_id},
-           lanceiro = ${sobreviventes.lanceiro}, arqueiro = ${sobreviventes.arqueiro}, cavalaria = ${sobreviventes.cavalaria},
+           ${tx(colunasDe(sobreviventes))},
            partida_em = ${new Date(quando - (1 - andado) * duracao)}, chegada_em = ${new Date(quando + andado * duracao)},
            heroi_id = null
      where id = ${m.id}`;
@@ -79,7 +86,7 @@ async function darMeiaVolta(tx: Transacao, m: MarchaNaEstrada, sobreviventes: Ex
 async function resolverEncontro(idA: string, idB: string): Promise<boolean> {
   return await sql.begin(async (tx) => {
     const marchas = await tx<MarchaNaEstrada[]>`
-      select id, temporada_id, jogador_id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria, partida_em, chegada_em, heroi_id
+      select id, temporada_id, jogador_id, origem_id, destino_id, tipo, ${tx.unsafe(COLUNAS_TROPAS)}, partida_em, chegada_em, heroi_id
         from marchas where id in (${idA}, ${idB}) and status = 'a_caminho'
        order by id for update skip locked`;
     if (marchas.length !== 2) return false;
@@ -119,12 +126,9 @@ async function resolverEncontro(idA: string, idB: string): Promise<boolean> {
 
     // Quem vence segue para o destino (sem ninguém, a marcha acaba); quem perde dá meia-volta.
     if (totalUnidades(sobreviventesVencedor) === 0) {
-      await tx`update marchas set status = 'concluida', lanceiro = 0, arqueiro = 0, cavalaria = 0 where id = ${vencedor.id}`;
+      await tx`update marchas set status = 'concluida', ${tx(colunasDe(exercito()))} where id = ${vencedor.id}`;
     } else {
-      await tx`
-        update marchas set lanceiro = ${sobreviventesVencedor.lanceiro}, arqueiro = ${sobreviventesVencedor.arqueiro},
-                           cavalaria = ${sobreviventesVencedor.cavalaria}
-         where id = ${vencedor.id}`;
+      await tx`update marchas set ${tx(colunasDe(sobreviventesVencedor))} where id = ${vencedor.id}`;
     }
     await darMeiaVolta(tx, perdedor, sobreviventesPerdedor, quando);
     // Experiência dos heróis que estavam nas marchas.

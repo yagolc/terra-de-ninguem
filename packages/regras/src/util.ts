@@ -28,11 +28,11 @@ export function totalRecursos(r: Recursos): number {
 }
 
 export function exercito(valores: Partial<Exercito> = {}): Exercito {
-  return { lanceiro: valores.lanceiro ?? 0, arqueiro: valores.arqueiro ?? 0, cavalaria: valores.cavalaria ?? 0 };
+  return Object.fromEntries(TIPOS_UNIDADE.map((t) => [t, valores[t] ?? 0])) as Exercito;
 }
 
 export function mapearExercito(fn: (tipo: TipoUnidade) => number): Exercito {
-  return { lanceiro: fn('lanceiro'), arqueiro: fn('arqueiro'), cavalaria: fn('cavalaria') };
+  return Object.fromEntries(TIPOS_UNIDADE.map((t) => [t, fn(t)])) as Exercito;
 }
 
 export function totalUnidades(e: Exercito): number {

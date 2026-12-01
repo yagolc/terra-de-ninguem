@@ -34,6 +34,7 @@ import {
 import { avancarAteAgora, carregarCidade, grupoEm, salvarCidade, type CidadeAvancada } from '../_compartilhado/cidade.ts';
 import { sql, type Transacao } from '../_compartilhado/db.ts';
 import { darExperiencia, posicionarHeroi } from '../_compartilhado/herois.ts';
+import { colunasDe } from '../_compartilhado/unidades.ts';
 import { sitiadoAte } from '../_compartilhado/cerco.ts';
 import { donosDeReforcos } from '../_compartilhado/reforcos.ts';
 import { gravarMilicias, miliciaLocalDoTerritorio, trocarMiliciaLocal } from '../_compartilhado/milicia.ts';
@@ -215,8 +216,7 @@ export async function resolverHorda(id: string): Promise<boolean> {
       const s = batalha.sobreviventesAtacante;
       if (totalUnidades(s) > 0) {
         await tx`
-          insert into tropas (temporada_id, territorio_id, dono_id, lanceiro, arqueiro, cavalaria)
-          values (${h.temporada_id}, ${destino.id}, null, ${s.lanceiro}, ${s.arqueiro}, ${s.cavalaria})`;
+          insert into tropas ${tx({ temporada_id: h.temporada_id, territorio_id: destino.id, dono_id: null, ...colunasDe(s) })}`;
       }
       if (povoado) {
         await tx`

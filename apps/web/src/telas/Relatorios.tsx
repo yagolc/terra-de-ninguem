@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { BALANCEAMENTO } from '@terra/regras';
+import { BALANCEAMENTO, totalUnidades } from '@terra/regras';
 import { useRef, useState } from 'react';
 import DetalheRelatorio from '../componentes/DetalheRelatorio';
 import InfoReconhecimento from '../componentes/InfoReconhecimento';
@@ -71,7 +71,7 @@ export default function Relatorios({ sessao }: { sessao: Session }) {
             if (item.tipo === 'devolvida') {
               const { d } = item;
               const novoDono = d.novoDonoId ? (nomesJogadores.get(d.novoDonoId) ?? 'outro jogador') : 'outro jogador';
-              const total = d.tropas.lanceiro + d.tropas.arqueiro + d.tropas.cavalaria;
+              const total = totalUnidades(d.tropas);
               return (
                 <li key={`devolvida-${d.id}`} className={`rounded-xl border bg-carvao/90 p-4 ${d.lido ? 'border-couro' : 'border-ouro/60'}`}>
                   <div className="flex items-start gap-3">
@@ -114,7 +114,7 @@ export default function Relatorios({ sessao }: { sessao: Session }) {
                         {resultadoDaHorda(h, 'Você', nomeTerritorio(h.territorioId))}
                       </span>
                       <span className="block text-xs text-pergaminho-escuro">
-                        {quando.format(new Date(h.chegadaEm))} · {h.tropas.lanceiro + h.tropas.arqueiro + h.tropas.cavalaria} bárbaros
+                        {quando.format(new Date(h.chegadaEm))} · {totalUnidades(h.tropas)} bárbaros
                         {h.resultado?.saque &&
                           h.resultado.saque.comida + h.resultado.saque.madeira + h.resultado.saque.ouro > 0 &&
                           <>{' · levaram '}{h.resultado.saque.comida}{' '}<Icone de="🌾" />{' '}{h.resultado.saque.madeira}{' '}<Icone de="🪵" />{' '}{h.resultado.saque.ouro}{' '}<Icone de="🪙" /></>}
@@ -140,7 +140,7 @@ export default function Relatorios({ sessao }: { sessao: Session }) {
                         {!rec.lido && <span className="ml-2 rounded bg-[#c39bd3] px-1.5 py-0.5 text-[10px] font-bold text-noite">NOVO</span>}
                       </span>
                       <span className="block text-sm text-pergaminho-escuro">
-                        {dono}: {rec.tropas.lanceiro + rec.tropas.arqueiro + rec.tropas.cavalaria} tropas
+                        {dono}: {totalUnidades(rec.tropas)} tropas
                       </span>
                       <span className="block text-xs text-pergaminho-escuro">{quando.format(new Date(rec.disponivelEm))}</span>
                     </span>

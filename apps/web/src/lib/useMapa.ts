@@ -19,6 +19,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { buscarHordas, type Horda } from './hordas';
 import { buscarPets, type PetDaTemporada } from './pets';
+import { COLUNAS_TROPAS } from './tropas';
 import { cidadesNaTemporada, comCorDaSala, salaEscolhida, temporadaEmAndamento } from './salas';
 import { supabase } from './supabase';
 
@@ -270,7 +271,7 @@ export async function buscarReconhecimentos(temporadaId: string): Promise<Reconh
   const { data } = await supabase
     .from('reconhecimentos')
     .select(
-      'territorio_id, dono_id, terreno, muralha, lanceiro, arqueiro, cavalaria, estrutura, estrutura_pronta, heroi, observado_em, disponivel_em, lido',
+      `territorio_id, dono_id, terreno, muralha, ${COLUNAS_TROPAS}, estrutura, estrutura_pronta, heroi, observado_em, disponivel_em, lido`,
     )
     .eq('temporada_id', temporadaId)
     .order('observado_em', { ascending: false })
@@ -281,7 +282,7 @@ export async function buscarReconhecimentos(temporadaId: string): Promise<Reconh
     donoId: r.dono_id,
     terreno: r.terreno,
     muralha: r.muralha,
-    tropas: exercito({ lanceiro: r.lanceiro, arqueiro: r.arqueiro, cavalaria: r.cavalaria }),
+    tropas: exercito(r),
     estrutura: r.estrutura,
     estruturaPronta: r.estrutura_pronta,
     heroi: r.heroi,
@@ -341,12 +342,12 @@ async function buscarMapa(): Promise<DadosMapa | null> {
     supabase.from('jogadores').select('id, nome, cor, cor_secundaria, padrao, emblema').returns<JogadorMapa[]>(),
     supabase
       .from('tropas')
-      .select('territorio_id, lanceiro, arqueiro, cavalaria')
+      .select(`territorio_id, ${COLUNAS_TROPAS}`)
       .eq('temporada_id', temporada.id)
-      .returns<{ territorio_id: string; lanceiro: number; arqueiro: number; cavalaria: number }[]>(),
+      .returns<({ territorio_id: string } & Exercito)[]>(),
     supabase
       .from('marchas')
-      .select('id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria, saque_comida, saque_madeira, saque_ouro, chegada_em, partida_em, partida_x, partida_y, ordem, ordem_destino_id, ordem_chega_em')
+      .select(`id, origem_id, destino_id, tipo, ${COLUNAS_TROPAS}, saque_comida, saque_madeira, saque_ouro, chegada_em, partida_em, partida_x, partida_y, ordem, ordem_destino_id, ordem_chega_em`)
       .eq('temporada_id', temporada.id)
       .eq('status', 'a_caminho')
       .order('chegada_em')
@@ -490,7 +491,7 @@ async function buscarMapa(): Promise<DadosMapa | null> {
       origemId: m.origem_id,
       destinoId: m.destino_id,
       tipo: m.tipo,
-      tropas: exercito({ lanceiro: m.lanceiro, arqueiro: m.arqueiro, cavalaria: m.cavalaria }),
+      tropas: exercito(m),
       saque: { comida: m.saque_comida, madeira: m.saque_madeira, ouro: m.saque_ouro },
       chegadaEm: Date.parse(m.chegada_em),
       partidaEm: Date.parse(m.partida_em),
@@ -554,8 +555,8 @@ async function buscarMapa(): Promise<DadosMapa | null> {
       rotaAtiva: a.rota_ativa,
       rendaHora: Number(a.renda_hora ?? 0),
     })),
-    reforcosRecebidos: ((reforcos.data ?? []) as { territorio_id: string; dono_id: string; lanceiro: number; arqueiro: number; cavalaria: number }[]).reduce(
-      (mapa, r) => mapa.set(r.territorio_id, [...(mapa.get(r.territorio_id) ?? []), { donoId: r.dono_id, tropas: exercito(r) }]),
+    reforcosRecebidos: ((reforcos.data ?? []) as { territorio_id: string; dono_id: string; tropas: Partial<Exercito> }[]).reduce(
+      (mapa, r) => mapa.set(r.territorio_id, [...(mapa.get(r.territorio_id) ?? []), { donoId: r.dono_id, tropas: exercito(r.tropas ?? {}) }]),
       new Map<string, { donoId: string; tropas: Exercito }[]>(),
     ),
     acessosMilitares: (acessos.data ?? []).map((a) => ({
