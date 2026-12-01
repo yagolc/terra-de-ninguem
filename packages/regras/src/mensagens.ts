@@ -4,6 +4,7 @@ import type { MotivoRecusaInscricao } from './avisos.ts';
 import { BALANCEAMENTO } from './balanceamento.ts';
 import type { MotivoRecusaCambio } from './cambio.ts';
 import type { MotivoRecusaCancelamento } from './cancelamento.ts';
+import type { MotivoRecusaAcordo } from './comercio.ts';
 import type { MotivoRecusaArauto, MotivoRecusaCompra, MotivoRecusaPresente, MotivoRecusaTerminarObra } from './loja.ts';
 import type { MotivoRecusaDestruicao, MotivoRecusaEstrada, MotivoRecusaEstrutura } from './estruturas.ts';
 import type { MotivoRecusaMissao } from './missoes.ts';
@@ -108,6 +109,11 @@ export const MENSAGENS_REFORCO: Record<MotivoRecusaReforco, string> = {
   tropas_insuficientes: 'Você não tem tantas tropas nesse território.',
 };
 
+export const MENSAGENS_ACORDO: Record<MotivoRecusaAcordo, string> = {
+  acordos_demais: `Cada jogador pode ter no máximo ${BALANCEAMENTO.comercio.acordosMaximos} acordos comerciais ao mesmo tempo.`,
+  sem_rota: 'Não há rota entre as duas cidades só por terras de vocês dois. Expandam-se um em direção ao outro.',
+};
+
 export const MENSAGENS_MISSAO: Record<MotivoRecusaMissao, string> = {
   missao_desconhecida: 'Missão desconhecida.',
   ja_resgatada: 'Essa recompensa já foi pega.',
@@ -157,7 +163,7 @@ export const MENSAGENS_CARTA: Record<MotivoRecusaCarta, string> = {
   carta_vazia: 'Escreva a carta ou faça uma proposta.',
   texto_longo: `A carta pode ter no máximo ${BALANCEAMENTO.pombos.tamanhoTexto} letras.`,
   proposta_invalida: 'Proposta desconhecida.',
-  horas_invalidas: 'O pacto dura de 1 a 12 horas.',
+  horas_invalidas: `O pacto dura de ${BALANCEAMENTO.pombos.pacto.horasMinimas} a ${BALANCEAMENTO.pombos.pacto.horasMaximas} horas; o acordo comercial, de ${BALANCEAMENTO.comercio.horasMinimas} a ${BALANCEAMENTO.comercio.horasMaximas}.`,
 };
 
 export const MENSAGENS_INSCRICAO_AVISOS: Record<MotivoRecusaInscricao, string> = {

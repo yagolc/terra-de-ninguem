@@ -146,6 +146,16 @@ export function alcancaOReforco<Id>(entrada: {
 }
 
 /**
+ * Rota comercial: dá para ir da cidade de um parceiro à do outro passando só por territórios dos dois (de um ou de
+ * outro)? Neutros, bárbaros, terras de terceiros, rios e cordilheiras (fora do grafo) cortam a rota.
+ */
+export function rotaComercial<Id>(entrada: { grafo: Map<Id, Id[]>; cidadeA: Id; cidadeB: Id; terras: ReadonlySet<Id> }): boolean {
+  const { grafo, cidadeA, cidadeB, terras } = entrada;
+  if (!terras.has(cidadeA) || !terras.has(cidadeB)) return false;
+  return alcancaveis(grafo, cidadeA, (id) => terras.has(id)).has(cidadeB);
+}
+
+/**
  * Cores dos jogadores no mapa: bem diferentes entre si e do marrom dos territórios neutros. As 8 primeiras são as
  * que a temporada distribui; as outras só aparecem quando alguém escolhe no perfil.
  */

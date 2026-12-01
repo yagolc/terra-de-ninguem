@@ -31,6 +31,7 @@
 // temporada da Sala principal (o site antigo, guardado no celular, não manda).
 // Publicar com: npx supabase functions deploy cidade --no-verify-jwt (o token é validado no código).
 import {
+  MENSAGENS_ACORDO,
   MENSAGENS_ALOCACAO,
   MENSAGENS_REFORCO,
   MENSAGENS_CAMBIO,
@@ -90,6 +91,8 @@ import {
   verificarMelhoriaVila,
   verificarMovimento,
   verificarReforco,
+  verificarAcordoComercial,
+  rendaComercialHora,
   verificarReconhecimento,
   verificarRecrutamento,
   verificarResgateMissao,
@@ -123,6 +126,7 @@ import { atualizarReporte, enviarReporte, votarReporte } from '../_compartilhado
 import { salvarPerfil } from '../_compartilhado/perfil.ts';
 import { fimDoPacto, terrasParaMarchar } from '../_compartilhado/pombos.ts';
 import { recolherReforco } from '../_compartilhado/reforcos.ts';
+import { acordosAtivos, romperAcordos, rotaEntreCidades } from '../_compartilhado/comercio.ts';
 import { testarAviso } from '../_compartilhado/avisos.ts';
 import { marcarPresenca } from '../_compartilhado/ausencia.ts';
 import { garantirObjetivo } from '../_compartilhado/objetivos.ts';
@@ -274,6 +278,8 @@ async function enviarMarcha(
     returning id`;
   await embarcarHeroi(tx, heroiId, marcha!.id);
   await tx`delete from protecoes where temporada_id = ${temporada.id} and jogador_id = ${jogadorId} and tipo = 'escudo'`;
+  // Atacar o parceiro de um acordo comercial rompe o acordo na hora.
+  if (destino.dono_id) await romperAcordos(tx, temporada.id, jogadorId, destino.dono_id, agora);
   return chegada;
 }
 
@@ -514,6 +520,15 @@ async function enviarCarta(tx: Transacao, temporada: Temporada, c: CidadeAvancad
   });
   if (!v.ok) throw new ErroDoJogo(MENSAGENS_CARTA[v.motivo]);
   if (!origem || !destino) throw new ErroDoJogo('Sua cidade não tem território nesta temporada.', 409);
+  // Acordo comercial: quem propõe precisa de vaga e de rota até a cidade do outro (confere de novo no aceite).
+  if (v.proposta === 'acordo_comercial') {
+    const a = verificarAcordoComercial({
+      acordosA: await acordosAtivos(tx, temporada.id, jogadorId, agora),
+      acordosB: 0,
+      rota: await rotaEntreCidades(tx, temporada.id, jogadorId, destinatarioId),
+    });
+    if (!a.ok) throw new ErroDoJogo(MENSAGENS_ACORDO[a.motivo]);
+  }
   const chegada = agora + duracaoVooMs(origem, destino, nivelPombal);
   await tx`
     insert into cartas (temporada_id, remetente_id, destinatario_id, texto, proposta, horas_pacto, enviada_em, chega_em)
@@ -559,9 +574,24 @@ async function responderPacto(tx: Transacao, temporada: Temporada, jogadorId: st
     objetivoEmJogo: (segurando?.n ?? 0) > 0,
   });
   if (!v.ok) throw new ErroDoJogo(MENSAGENS_RESPOSTA_PACTO[v.motivo]);
+  // Acordo comercial aceito: os dois precisam de vaga e de rota agora; a renda fica fixada pela distância das cidades.
+  let rendaHora: number | null = null;
+  if (aceitar && carta.proposta === 'acordo_comercial') {
+    const a = verificarAcordoComercial({
+      acordosA: await acordosAtivos(tx, temporada.id, carta.remetente_id, agora),
+      acordosB: await acordosAtivos(tx, temporada.id, carta.destinatario_id, agora),
+      rota: await rotaEntreCidades(tx, temporada.id, carta.remetente_id, carta.destinatario_id),
+    });
+    if (!a.ok) throw new ErroDoJogo(MENSAGENS_ACORDO[a.motivo]);
+    const pontos = await tx<{ x: number; y: number }[]>`
+      select t.x, t.y from cidades c join territorios t on t.id = c.territorio_id
+       where c.temporada_id = ${temporada.id} and c.jogador_id in (${carta.remetente_id}, ${carta.destinatario_id})`;
+    rendaHora = pontos.length === 2 ? rendaComercialHora(pontos[0]!, pontos[1]!) : 0;
+  }
   await tx`
     update cartas set resposta = ${aceitar ? 'aceita' : 'recusada'}, respondida_em = ${new Date(agora)},
-                      pacto_ate = ${v.pactoAte === null ? null : new Date(v.pactoAte)}
+                      pacto_ate = ${v.pactoAte === null ? null : new Date(v.pactoAte)},
+                      renda_hora = ${rendaHora}, rota_ativa = ${rendaHora !== null}
      where id = ${cartaId}`;
   return v.pactoAte;
 }

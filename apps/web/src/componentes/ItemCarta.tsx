@@ -65,6 +65,11 @@ export default function ItemCarta({ carta, meuId, nomes, agora, ocupado, onRespo
                     carta.horasPacto !== null &&
                     carta.pactoAte < carta.respondidaEm + carta.horasPacto * 3600_000 - 60_000 &&
                     ' Terminou antes do prazo porque um de vocês cumpriu o objetivo secreto.'}
+                  {carta.proposta === 'acordo_comercial' &&
+                    carta.respondidaEm !== null &&
+                    carta.horasPacto !== null &&
+                    carta.pactoAte < carta.respondidaEm + carta.horasPacto * 3600_000 - 60_000 &&
+                    ' Terminou antes do prazo porque um de vocês atacou o outro.'}
                 </p>
               )}
               {carta.resposta === 'recusada' && <p className="text-red-300">Recusado.</p>}

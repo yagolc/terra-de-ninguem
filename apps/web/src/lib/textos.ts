@@ -40,7 +40,13 @@ export const PROPOSTAS_INFO: Record<TipoProposta, { icone: string; nome: string;
     icone: '🚪',
     nome: 'Acesso militar',
     efeito:
-      'As tropas de cada um atravessam as terras do outro: para mover tropas entre seus territórios e para atacar ou mandar batedor a quem faz fronteira com elas (nunca o próprio dono das terras). As tropas não param lá.',
+      'As tropas de cada um atravessam as terras do outro: para mover tropas entre seus territórios e para atacar ou mandar batedor a quem faz fronteira com elas (nunca o próprio dono das terras). Também dá para mandar reforço para defender as terras do outro.',
+  },
+  acordo_comercial: {
+    icone: '💰',
+    nome: 'Acordo comercial',
+    efeito:
+      'Os dois ganham ouro por hora (mais quanto mais longe as cidades), enquanto houver rota de uma cidade à outra só por terras de vocês dois. É público, e quem atacar o outro rompe o acordo na hora.',
   },
 };
 

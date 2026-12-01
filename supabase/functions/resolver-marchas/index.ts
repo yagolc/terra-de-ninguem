@@ -48,6 +48,7 @@ import { sql, type Transacao } from '../_compartilhado/db.ts';
 import { heroiNoRelatorio, heroiNoTerritorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
 import { atualizarPlacar } from '../_compartilhado/objetivos.ts';
 import { cercoNaChegada } from '../_compartilhado/cerco.ts';
+import { atualizarRotasComerciais } from '../_compartilhado/comercio.ts';
 import { acessoMilitarEntre, devolverReforcosSemAcesso, donosDeReforcos } from '../_compartilhado/reforcos.ts';
 import { gravarMilicias, miliciaLocalDoTerritorio, trocarMiliciaLocal } from '../_compartilhado/milicia.ts';
 import { moverPetNoSaque } from '../_compartilhado/pets.ts';
@@ -606,6 +607,8 @@ Deno.serve(async (req) => {
   await cuidarDasHordas(erros, temporadasAtivas);
   // Reforços sem acesso militar (acabou, ou o território mudou de dono) voltam para casa.
   for (const temporadaId of temporadasAtivas) await devolverReforcosSemAcesso(temporadaId, erros);
+  // Rotas dos acordos comerciais: cortada, a renda para; reconectada, volta (antes do placar, que avança as cidades).
+  for (const temporadaId of temporadasAtivas) await atualizarRotasComerciais(temporadaId, erros);
   // Depois das batalhas: placar, objetivos e, se for o caso, fim da temporada. Cada sala na sua transação.
   let encerrada = false;
   for (const temporadaId of temporadasAtivas) {

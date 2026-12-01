@@ -5,7 +5,7 @@ temporada 6. Mexem no equilíbrio, por isso não entram no meio de uma temporada
 `docs/novidades.md` (seção da temporada 6) e apague daqui.
 
 Já feito para a temporada 6 (está no código, liga sozinho): todo objetivo exige o Centro da Cidade 10, e o Senhor da
-guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas); reforço aliado (item 2, migration 0044).
+guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas); reforço aliado (item 2, migration 0044); acordo comercial com rota (5a, migration 0045).
 
 ## 5. Pacote de economia: a comida ganha função e o ouro vem de negociar
 
@@ -13,26 +13,6 @@ guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042)
 a comida quase não tem uso depois do treino. O ouro é o gargalo (71/h, e mais ainda com o soldo e o Centro 10). Não há
 nenhum jeito de passar recursos de um jogador para outro. Ideia geral: **não aumentar a produção de todos**; dar uso à
 sobra e fazer o ouro extra vir da diplomacia.
-
-### 5a. Acordo comercial (fonte principal de ouro a mais)
-
-Nova proposta por carta, como o pacto de não agressão e o acesso militar (`cartas.proposta = 'acordo_comercial'`,
-`pacto_ate`): enquanto vale, **os dois ganham ouro a mais** — por exemplo +15% da produção de ouro de cada um, ou uma
-renda fixa que cresce com a distância entre as cidades (rota longa rende mais, como rota comercial). Limite de acordos
-ao mesmo tempo (ex.: 2) para não virar todo mundo com todo mundo. **Acaba na hora se um atacar o outro**: quem rompe
-perde a renda e o outro fica sabendo (dá peso a manter a paz). **Público** (decidido em 17/11/2026): todos veem quem tem acordo com quem (no mapa e no perfil); a rota já deixaria
-isso dedutível, e saber quem negocia com quem vira informação para a diplomacia. Diferente dos pactos de não agressão
-e do acesso militar, que continuam secretos. Números em `BALANCEAMENTO.comercio`.
-
-**Rota sem interrupção (pedido do usuário, 17/11/2026):** só dá para propor e aceitar o acordo se houver uma **rota
-entre as duas cidades** passando só por territórios dos dois parceiros (de um ou de outro), sem atravessar terra de
-terceiros, neutros ou bárbaros, nem rio ou cordilheira (as barreiras já ficam fora de `fronteiras`). Dá para reusar
-`ligadosPorTerritoriosProprios` com os territórios do parceiro como corredor, como o acesso militar faz em
-`terrasParaMarchar`. Se durante o acordo alguém conquistar um pedaço do caminho e cortar a rota, **a renda para**
-enquanto a rota estiver cortada e volta quando for reconectada (o acordo não acaba; acaba só com ataque entre os
-dois ou no fim do prazo). Isso dá um motivo para os inimigos mirarem as terras do meio, e para os parceiros as
-defenderem. O mapa desenha a rota ativa (o acordo é público). **Território neutro ou bárbaro no caminho também interrompe**
-(decidido em 17/11/2026): os parceiros precisam se expandir um em direção ao outro.
 
 ### 5d. Caravanas
 

@@ -258,6 +258,21 @@ export const BALANCEAMENTO = {
     pacto: { horasMinimas: 1, horasMaximas: 12, validadePropostaHoras: 6 },
   },
 
+  /**
+   * Acordo comercial (desde a temporada 6): proposto por carta, dura de `horasMinimas` a `horasMaximas` desde o aceite e
+   * dá aos dois parceiros ouro por hora: `rendaBase` + `rendaPorLegua` × distância entre as cidades, até `rendaMaxima`
+   * (rota longa rende mais). Só rende enquanto houver rota de uma cidade à outra passando só por terras dos dois; é
+   * público e acaba se um atacar o outro. Cada jogador tem no máximo `acordosMaximos` ao mesmo tempo.
+   */
+  comercio: {
+    horasMinimas: 12,
+    horasMaximas: 72,
+    rendaBase: 6,
+    rendaPorLegua: 0.15,
+    rendaMaxima: 20,
+    acordosMaximos: 2,
+  },
+
   /** Estruturas dos territórios: pagas com comida e ouro, uma por território, destruídas se o território for conquistado. */
   estruturas: {
     torre: { custo: { comida: 80, madeira: 0, ouro: 40 }, tempoMin: 20 },

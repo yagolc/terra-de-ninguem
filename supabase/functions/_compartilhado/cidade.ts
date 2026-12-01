@@ -35,6 +35,7 @@ import {
   type AcessoSala,
 } from '../../../packages/regras/src/index.ts';
 import type { Transacao } from './db.ts';
+import { rendaDosAcordos } from './comercio.ts';
 import { heroiDoJogador, type HeroiSalvo } from './herois.ts';
 import { ErroDoJogo } from './http.ts';
 import { gravarNomeJogador } from './nome.ts';
@@ -296,7 +297,8 @@ export async function carregarCidade(tx: Transacao, temporadaId: string, jogador
       intendente.bonusTerritorios,
       efeitosRaca(linha.raca).producao,
     ),
-    producaoFixaHora: bonusPovoados.producaoFixaHora,
+    // Ouro fixo: cidades livres e acordos comerciais com a rota aberta.
+    producaoFixaHora: somarRecursos(bonusPovoados.producaoFixaHora, { comida: 0, madeira: 0, ouro: await rendaDosAcordos(tx, temporadaId, jogadorId, Date.now()) }),
     populacaoExtra: bonusPovoados.populacaoExtra,
     bonusCrescimento: intendente.bonusCrescimento + efeitosRaca(linha.raca).crescimento,
     bonusPopulacaoMaxima: efeitosRaca(linha.raca).populacaoMaxima,

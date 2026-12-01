@@ -1,4 +1,4 @@
-import { BALANCEAMENTO, MENSAGENS_CARTA, TIPOS_PROPOSTA, duracaoVooMs, pombosDoPombal, verificarCarta, type TipoProposta } from '@terra/regras';
+import { BALANCEAMENTO, MENSAGENS_CARTA, TIPOS_PROPOSTA, duracaoVooMs, limitesDeHoras, pombosDoPombal, verificarCarta, type TipoProposta } from '@terra/regras';
 import { useState } from 'react';
 import { chamarFuncao } from '../lib/funcoes';
 import { PROPOSTAS_INFO, formatarDuracao } from '../lib/textos';
@@ -6,6 +6,13 @@ import type { Correspondente } from '../lib/useCartas';
 import Icone from './Icone';
 
 const P = BALANCEAMENTO.pombos;
+
+/** Durações que cada proposta oferece: pactos de hora em hora; o acordo comercial, de 12 em 12 h. */
+function opcoesDeHoras(tipo: TipoProposta): number[] {
+  const { minimo, maximo } = limitesDeHoras(tipo);
+  const passo = tipo === 'acordo_comercial' ? 12 : 1;
+  return Array.from({ length: Math.floor((maximo - minimo) / passo) + 1 }, (_, i) => minimo + i * passo);
+}
 
 type Props = {
   meuId: string;
@@ -110,7 +117,11 @@ export default function FormularioCarta({ meuId, correspondentes, minhaCidade, n
               type="radio"
               name="proposta"
               checked={proposta === tipo}
-              onChange={() => setProposta(tipo)}
+              onChange={() => {
+                setProposta(tipo);
+                // A duração escolhida pode não servir para a outra proposta: volta para a primeira opção dela.
+                if (tipo && !opcoesDeHoras(tipo).includes(horas)) setHoras(opcoesDeHoras(tipo)[0]!);
+              }}
               className="mt-1 accent-[#d4a64a]"
             />
             {tipo === null ? (
@@ -127,7 +138,10 @@ export default function FormularioCarta({ meuId, correspondentes, minhaCidade, n
         ))}
         {proposta && (
           <p className="pl-6 text-xs text-pergaminho-escuro">
-            A proposta vale por {P.pacto.validadePropostaHoras} h depois de chegar. Aceita, não se rompe até o fim.
+            A proposta vale por {P.pacto.validadePropostaHoras} h depois de chegar.{' '}
+            {proposta === 'acordo_comercial'
+              ? `Precisa de rota entre as cidades só por terras de vocês dois; cada um tem no máximo ${BALANCEAMENTO.comercio.acordosMaximos} acordos.`
+              : 'Aceita, não se rompe até o fim.'}
           </p>
         )}
         {proposta && (
@@ -138,7 +152,7 @@ export default function FormularioCarta({ meuId, correspondentes, minhaCidade, n
               onChange={(e) => setHoras(Number(e.target.value))}
               className="rounded-lg border border-couro bg-noite px-2 py-1 text-pergaminho focus:border-ouro focus:outline-none"
             >
-              {Array.from({ length: P.pacto.horasMaximas - P.pacto.horasMinimas + 1 }, (_, i) => P.pacto.horasMinimas + i).map((h) => (
+              {opcoesDeHoras(proposta).map((h) => (
                 <option key={h} value={h}>
                   {h} {h === 1 ? 'hora' : 'horas'}
                 </option>

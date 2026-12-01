@@ -4,7 +4,7 @@ import { distancia } from './marcha.ts';
 import { HORA_MS, MINUTO_MS } from './util.ts';
 
 /** `nao_agressao`: nenhum dos dois ataca o outro. `acesso_militar`: as tropas de cada um atravessam as terras do outro. */
-export const TIPOS_PROPOSTA = ['nao_agressao', 'acesso_militar'] as const;
+export const TIPOS_PROPOSTA = ['nao_agressao', 'acesso_militar', 'acordo_comercial'] as const;
 export type TipoProposta = (typeof TIPOS_PROPOSTA)[number];
 
 type Ponto = { x: number; y: number };
@@ -80,7 +80,8 @@ export function verificarCarta(entrada: {
     const tipo = TIPOS_PROPOSTA.find((t) => t === entrada.proposta);
     if (!tipo) return { ok: false, motivo: 'proposta_invalida' };
     const horas = entrada.horasPacto;
-    if (typeof horas !== 'number' || !Number.isInteger(horas) || horas < P.pacto.horasMinimas || horas > P.pacto.horasMaximas) {
+    const limites = limitesDeHoras(tipo);
+    if (typeof horas !== 'number' || !Number.isInteger(horas) || horas < limites.minimo || horas > limites.maximo) {
       return { ok: false, motivo: 'horas_invalidas' };
     }
     proposta = tipo;
@@ -88,6 +89,12 @@ export function verificarCarta(entrada: {
   }
   if (texto.length === 0 && proposta === null) return { ok: false, motivo: 'carta_vazia' };
   return { ok: true, texto, proposta, horasPacto };
+}
+
+/** Horas que cada proposta pode durar: pactos de 1 a 12 h; o acordo comercial, mais tempo. */
+export function limitesDeHoras(tipo: TipoProposta): { minimo: number; maximo: number } {
+  if (tipo === 'acordo_comercial') return { minimo: BALANCEAMENTO.comercio.horasMinimas, maximo: BALANCEAMENTO.comercio.horasMaximas };
+  return { minimo: BALANCEAMENTO.pombos.pacto.horasMinimas, maximo: BALANCEAMENTO.pombos.pacto.horasMaximas };
 }
 
 /** Até quando quem recebeu pode responder à proposta (ms). */

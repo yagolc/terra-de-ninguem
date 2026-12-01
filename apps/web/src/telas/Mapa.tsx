@@ -190,6 +190,17 @@ export default function Mapa({ sessao }: { sessao: Session }) {
                 {dados.ausentes.has(j.id) && (
                   <span title="Ausente: dias sem abrir o jogo. Os territórios dele se rebelam aos poucos"><Icone de="💤" /></span>
                 )}
+                {(() => {
+                  // Acordos comerciais são públicos: 💰 com os parceiros de cada um.
+                  const parceiros = dados.acordosComerciais
+                    .filter((a) => a.ate > Date.now() && a.jogadores.includes(j.id))
+                    .map((a) => dados.jogadores.get(a.jogadores[0] === j.id ? a.jogadores[1] : a.jogadores[0])?.nome ?? '?');
+                  return parceiros.length > 0 ? (
+                    <span title={`Acordo comercial com ${parceiros.join(' e ')}`} className="text-ouro">
+                      <Icone de="💰" />
+                    </span>
+                  ) : null;
+                })()}
                 {(dados.cercos.get(j.id) ?? 0) > Date.now() && (
                   <span title="Sitiado: atacado por vários jogadores em pouco tempo, defende melhor por algumas horas" className="text-ouro">
                     <Icone de="⚔️" />

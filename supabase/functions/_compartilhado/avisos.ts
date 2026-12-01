@@ -30,7 +30,11 @@ const VALIDADE_S = 6 * 3600;
 const hora = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 const quando = (d: Date | number) => hora.format(d instanceof Date ? d : new Date(d));
 const resumo = (texto: string, max = 120) => (texto.length > max ? `${texto.slice(0, max - 1)}…` : texto);
-const NOME_PROPOSTA: Record<TipoProposta, string> = { nao_agressao: 'pacto de não agressão', acesso_militar: 'acesso militar' };
+const NOME_PROPOSTA: Record<TipoProposta, string> = {
+  nao_agressao: 'pacto de não agressão',
+  acesso_militar: 'acesso militar',
+  acordo_comercial: 'acordo comercial',
+};
 const NOME_PET: Record<string, string> = { lobo: 'lobo 🐺', corvo: 'corvo 🐦‍⬛', gato: 'gato 🐈', urso: 'urso 🐻', falcao: 'falcão 🦅', dragao: 'dragão 🐉' };
 
 let vapidPronto: boolean | null = null;
@@ -173,6 +177,25 @@ export async function coletarAvisos(tx: Transacao, agora: number): Promise<Aviso
       corpo: r.resposta === 'aceita' ? `O ${nome} vale por ${r.horas_pacto} h a partir de agora.` : `Recusou o ${nome}.`,
       url: '/#cartas',
       tag: `resposta-${r.id}`,
+      temporadaId: r.temporada_id,
+    });
+  }
+
+  // Acordo comercial rompido por um ataque: para o parceiro atacado.
+  const rompidos = await tx<{ id: string; temporada_id: string; vitima: string; quem: string }[]>`
+    update cartas c set rompimento_avisado = true
+     where c.rompido_por is not null and not c.rompimento_avisado
+    returning c.id, c.temporada_id,
+              case when c.rompido_por = c.remetente_id then c.destinatario_id else c.remetente_id end as vitima,
+              (select nome from jogadores where id = c.rompido_por) as quem`;
+  for (const r of rompidos) {
+    avisos.push({
+      jogadorId: r.vitima,
+      tipo: 'carta',
+      titulo: `💔 ${r.quem} rompeu o acordo comercial`,
+      corpo: 'Mandou um ataque contra você: o acordo acabou e a renda dos dois parou.',
+      url: '/#cartas',
+      tag: `rompimento-${r.id}`,
       temporadaId: r.temporada_id,
     });
   }

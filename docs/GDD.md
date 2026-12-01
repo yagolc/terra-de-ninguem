@@ -140,6 +140,7 @@ Ataques podem chegar sem aviso a qualquer hora. Três proteções evitam que alg
 **Proteções**
 
 - **Ninguém perde tudo:** o saque leva no máximo 30% do estoque desprotegido, e o armazém guarda uma parte fora do alcance.
+- **Acordo comercial** (desde a temporada 6): proposta por carta, de 12 a 72 h; os dois ganham ouro por hora (6 + 0,15 por légua entre as cidades, até 20) enquanto houver rota entre as cidades só por terras dos dois. Público (rota no mapa), no máximo 2 por jogador, rompido na hora se um atacar o outro. O ouro a mais vem da diplomacia, não de produção maior para todos.
 - **Reforço aliado** (desde a temporada 6): com acesso militar, um jogador manda tropas defender um território do parceiro; elas lutam junto em toda defesa (perdas divididas na proporção), continuam dele (comida e soldo) e voltam sozinhas quando o acesso acaba ou o território muda de dono. Transforma o 1 contra 2 em 2 contra 2.
 - **Cerco** (desde a temporada 6): quem é atacado por 2 jogadores diferentes em 12 h fica sitiado por 12 h, com +20% de defesa em todas as batalhas (já na que abre o cerco), à vista de todos no mapa (⚔️). Quem segura o objetivo cumprido não entra em cerco. Motivo: na temporada 5, um contra dois era quase impossível.
 - **Escudo pós-derrota:** quem perde um território ou tem a cidade principal saqueada fica 8 h sem poder ser atacado. Desde a temporada 5 (no meio dela), vila saqueada e conquista vencida sem a folga para tomar o território não dão escudo: o defensor não perdeu nada que justifique, e o atacante pode tentar de novo.

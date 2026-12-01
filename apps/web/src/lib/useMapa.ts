@@ -163,6 +163,8 @@ export type DadosMapa = {
   ausentes: Set<string>;
   /** Jogadores ⚔️ sitiados (atacados por vários jogadores em pouco tempo) e até quando: defendem melhor. */
   cercos: Map<string, number>;
+  /** Acordos comerciais da temporada (públicos): os dois jogadores, até quando e se a rota está aberta. */
+  acordosComerciais: { jogadores: readonly [string, string]; ate: number; rotaAtiva: boolean; rendaHora: number }[];
   /** Reforços de aliados parados nos territórios do jogador (por território). */
   reforcosRecebidos: Map<string, { donoId: string; tropas: Exercito }[]>;
   /** Pets da temporada: em que cidade está cada um (`mantidoPor`). */
@@ -307,6 +309,7 @@ async function buscarMapa(): Promise<DadosMapa | null> {
     ausentes,
     cercos,
     reforcos,
+    acordos,
   ] = await Promise.all([
     supabase.from('regioes').select('id, indice, nome, terreno').eq('temporada_id', temporada.id).returns<RegiaoMapa[]>(),
     supabase
@@ -420,6 +423,8 @@ async function buscarMapa(): Promise<DadosMapa | null> {
       .returns<{ jogador_id: string; ate: string }[]>(),
     // Tropas de aliados defendendo os territórios do jogador (só ele vê).
     supabase.rpc('reforcos_em_meus_territorios', { p_temporada: temporada.id }),
+    // Acordos comerciais (públicos).
+    supabase.rpc('acordos_comerciais', { p_temporada: temporada.id }),
   ]);
   if (
     !regioes.data ||
@@ -519,6 +524,14 @@ async function buscarMapa(): Promise<DadosMapa | null> {
     destaques: new Set(((destaques.data ?? []) as { jogador_id: string }[]).map((d) => d.jogador_id)),
     ausentes: new Set(((ausentes.data ?? []) as { jogador_id: string }[]).map((a) => a.jogador_id)),
     cercos: new Map((cercos.data ?? []).map((c) => [c.jogador_id, Date.parse(c.ate)])),
+    acordosComerciais: (
+      (acordos.data ?? []) as { jogador_a: string; jogador_b: string; ate: string; rota_ativa: boolean; renda_hora: number | null }[]
+    ).map((a) => ({
+      jogadores: [a.jogador_a, a.jogador_b] as const,
+      ate: Date.parse(a.ate),
+      rotaAtiva: a.rota_ativa,
+      rendaHora: Number(a.renda_hora ?? 0),
+    })),
     reforcosRecebidos: ((reforcos.data ?? []) as { territorio_id: string; dono_id: string; lanceiro: number; arqueiro: number; cavalaria: number }[]).reduce(
       (mapa, r) => mapa.set(r.territorio_id, [...(mapa.get(r.territorio_id) ?? []), { donoId: r.dono_id, tropas: exercito(r) }]),
       new Map<string, { donoId: string; tropas: Exercito }[]>(),

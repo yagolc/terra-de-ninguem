@@ -85,6 +85,8 @@ type CidadeSalva = {
   missoes: string[];
   batedores: number;
   construcoes: number;
+  /** Acordos comerciais do jogador com a rota aberta: ouro por hora até `ate` (somado à produção fixa). */
+  acordos: { ate: number; rendaHora: number }[];
 };
 
 type LinhaHeroi = {
@@ -111,7 +113,7 @@ function converter(
   heroi: LinhaHeroi | null,
   contagens: { batedores: number; construcoes: number },
   acampamento: Acampamento | null,
-): CidadeSalva {
+): Omit<CidadeSalva, 'acordos'> {
   const predios = Object.fromEntries(TIPOS_PREDIO.map((tipo) => [tipo, 0])) as NiveisPredios;
   for (const p of linha.predios) predios[p.tipo] = p.nivel;
   return {
@@ -240,12 +242,18 @@ async function buscarCidade(jogadorId: string): Promise<CidadeSalva | null> {
     throw new Error('Não foi possível carregar seus territórios e tropas.');
   }
   const comEntreposto = new Set(entrepostos.data.map((e) => e.territorio_id));
-  return converter(data, territorios.data, tropas.data, marchas.data, comEntreposto, povoados.data, heroi.data, {
+  // Acordos comerciais (públicos): os do jogador com a rota aberta dão ouro por hora.
+  const { data: linhasAcordos } = await supabase.rpc('acordos_comerciais', { p_temporada: data.temporada_id });
+  const acordos = ((linhasAcordos ?? []) as { jogador_a: string; jogador_b: string; ate: string; renda_hora: number | null; rota_ativa: boolean }[])
+    .filter((a) => a.rota_ativa && (a.jogador_a === jogadorId || a.jogador_b === jogadorId))
+    .map((a) => ({ ate: Date.parse(a.ate), rendaHora: Number(a.renda_hora ?? 0) }));
+  const convertida = converter(data, territorios.data, tropas.data, marchas.data, comEntreposto, povoados.data, heroi.data, {
     batedores: batedores.count ?? 0,
     construcoes: (estruturas.count ?? 0) + (estradas.count ?? 0),
   }, acampamento.data
     ? { territorioId: acampamento.data.territorio_id, nome: acampamento.data.territorios?.nome ?? 'Acampamento', prontoEm: Date.parse(acampamento.data.pronto_em) }
     : null);
+  return { ...convertida, acordos };
 }
 
 /**
@@ -280,7 +288,18 @@ export function useCidade(jogadorId: string) {
   // Povoados (ouro e população das vilas) e o limite a mais da raça (humano).
   const extras = useMemo(
     () =>
-      salva ? { ...bonusDosPovoados(salva.povoados, agora), bonusPopulacaoMaxima: efeitosRaca(salva.raca).populacaoMaxima } : null,
+      salva
+        ? (() => {
+            const povoados = bonusDosPovoados(salva.povoados, agora);
+            // Ouro dos acordos comerciais em vigor com a rota aberta.
+            const renda = salva.acordos.filter((a) => a.ate > agora).reduce((soma, a) => soma + a.rendaHora, 0);
+            return {
+              ...povoados,
+              producaoFixaHora: { ...povoados.producaoFixaHora, ouro: povoados.producaoFixaHora.ouro + renda },
+              bonusPopulacaoMaxima: efeitosRaca(salva.raca).populacaoMaxima,
+            };
+          })()
+        : null,
     [salva, agora],
   );
   // Herói intendente: soma ao bônus dos territórios e, na cidade, ao crescimento da população.

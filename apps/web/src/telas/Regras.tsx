@@ -370,6 +370,13 @@ export default function Regras() {
           e hordas, e as perdas se dividem na proporção. Continuam suas: comem e recebem soldo da sua cidade. Voltam sozinhas quando
           o acesso acaba ou o território muda de dono, e você pode chamá-las de volta antes no painel do território.
         </p>
+        <p>
+          <b><Icone de="💰" /> Acordo comercial:</b> outra proposta por carta, de {B.comercio.horasMinimas} a {B.comercio.horasMaximas} h. Aceito, os dois
+          ganham ouro por hora ({B.comercio.rendaBase} mais {num(B.comercio.rendaPorLegua)} por légua entre as cidades, até{' '}
+          {B.comercio.rendaMaxima}), enquanto houver <b>rota</b> de uma cidade à outra só por terras de vocês dois: território neutro,
+          bárbaro ou de outro jogador no meio corta a rota e a renda para até reconectar. É <b>público</b> (todos veem a rota no mapa e o
+          💰 na legenda), cada um tem no máximo {B.comercio.acordosMaximos} ao mesmo tempo, e quem atacar o parceiro rompe o acordo na hora.
+        </p>
       </Secao>
 
       <Secao icone="🤝" titulo="Diplomacia">

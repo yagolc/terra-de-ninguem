@@ -8,6 +8,7 @@ export * from './batalha.ts';
 export * from './cambio.ts';
 export * from './cancelamento.ts';
 export * from './cerco.ts';
+export * from './comercio.ts';
 export * from './emblema.ts';
 export * from './estruturas.ts';
 export * from './herois.ts';

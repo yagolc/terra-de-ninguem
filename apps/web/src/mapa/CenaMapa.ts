@@ -126,6 +126,7 @@ export class CenaMapa extends Phaser.Scene {
     this.camadaBarreiras!.clear();
     this.desenharBarreiras(this.camadaBarreiras!);
     this.desenharEstradas(g);
+    this.desenharRotasComerciais(g);
 
     this.camadaBandeiras!.clear();
     for (const t of dados.territorios) this.rotular(t);
@@ -135,6 +136,31 @@ export class CenaMapa extends Phaser.Scene {
     }
     this.desenharDestaques();
     this.desenharMarchas();
+  }
+
+  /**
+   * Rotas dos acordos comerciais (públicos): tracejado dourado de uma cidade à outra; apagado quando a rota está
+   * cortada (a renda parou até reconectar).
+   */
+  private desenharRotasComerciais(g: Phaser.GameObjects.Graphics) {
+    const { dados } = this.opcoes;
+    const agora = Date.now();
+    const cidadeDe = (jogador: string) => dados.territorios.find((t) => t.cidade_principal && t.dono_id === jogador);
+    for (const a of dados.acordosComerciais) {
+      if (a.ate <= agora) continue;
+      const de = cidadeDe(a.jogadores[0]);
+      const para = cidadeDe(a.jogadores[1]);
+      if (!de || !para) continue;
+      const [x1, y1, x2, y2] = [de.x * ESCALA, de.y * ESCALA, para.x * ESCALA, para.y * ESCALA];
+      const comprimento = Math.hypot(x2 - x1, y2 - y1);
+      const passos = Math.max(1, Math.floor(comprimento / 18));
+      g.lineStyle(a.rotaAtiva ? 3 : 2, a.rotaAtiva ? 0xe0b84a : 0x8a7a66, a.rotaAtiva ? 0.9 : 0.5);
+      for (let i = 0; i < passos; i += 2) {
+        const t1 = i / passos;
+        const t2 = Math.min(1, (i + 1) / passos);
+        g.lineBetween(x1 + (x2 - x1) * t1, y1 + (y2 - y1) * t1, x1 + (x2 - x1) * t2, y1 + (y2 - y1) * t2);
+      }
+    }
   }
 
   /**
