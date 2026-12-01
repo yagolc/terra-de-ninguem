@@ -5,17 +5,7 @@ temporada 6. Mexem no equilíbrio, por isso não entram no meio de uma temporada
 `docs/novidades.md` (seção da temporada 6) e apague daqui.
 
 Já feito para a temporada 6 (está no código, liga sozinho): todo objetivo exige o Centro da Cidade 10, e o Senhor da
-guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas).
-
-## 2. Reforço aliado (diplomacia)
-
-**Problema:** 1 contra 2 é quase impossível. No simulador, exércitos iguais (80 × 80) deixam o defensor com cerca de
-24 soldados; o segundo inimigo chega com 80 frescos e vence e conquista em 100% das vezes, perdendo 15%. O escudo de
-8 h só barra marchas novas.
-
-**Proposta:** com **acesso militar** aceito, mandar tropas para **defender um território do aliado**; elas lutam junto
-com as dele na defesa (somadas em `resolverBatalha`, perdas divididas na proporção) e voltam depois. O 1 contra 2 vira
-2 contra 2, no espírito de "a diplomacia é o jogo".
+guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas); reforço aliado (item 2, migration 0044).
 
 ## 5. Pacote de economia: a comida ganha função e o ouro vem de negociar
 

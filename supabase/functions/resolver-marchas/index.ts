@@ -48,6 +48,7 @@ import { sql, type Transacao } from '../_compartilhado/db.ts';
 import { heroiNoRelatorio, heroiNoTerritorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
 import { atualizarPlacar } from '../_compartilhado/objetivos.ts';
 import { cercoNaChegada } from '../_compartilhado/cerco.ts';
+import { acessoMilitarEntre, devolverReforcosSemAcesso, donosDeReforcos } from '../_compartilhado/reforcos.ts';
 import { gravarMilicias, miliciaLocalDoTerritorio, trocarMiliciaLocal } from '../_compartilhado/milicia.ts';
 import { moverPetNoSaque } from '../_compartilhado/pets.ts';
 import { fimDoPacto } from '../_compartilhado/pombos.ts';
@@ -62,7 +63,7 @@ type Marcha = {
   jogador_id: string;
   origem_id: string;
   destino_id: string;
-  tipo: 'saque' | 'conquista' | 'retorno' | 'movimento' | 'reconhecimento';
+  tipo: 'saque' | 'conquista' | 'retorno' | 'movimento' | 'reconhecimento' | 'reforco';
   lanceiro: number;
   arqueiro: number;
   cavalaria: number;
@@ -149,8 +150,10 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
   const atacanteDaMarcha = tropasDa(m);
   const tipo = m.tipo as 'saque' | 'conquista';
 
+  // Reforços de aliados parados no território (o atacante nunca defende contra si mesmo).
+  const donosReforco = destino.dono_id && destino.dono_id !== m.jogador_id ? await donosDeReforcos(tx, destino.id, destino.dono_id, m.jogador_id) : [];
   // Trava as cidades sempre na mesma ordem (por id do jogador) para não haver impasse entre transações.
-  const ids = [m.jogador_id, destino.dono_id].filter((id): id is string => !!id).sort();
+  const ids = [m.jogador_id, destino.dono_id, ...donosReforco].filter((id): id is string => !!id).sort();
   const cidades = new Map<string, CidadeAvancada>();
   for (const id of [...new Set(ids)]) cidades.set(id, avancarAteAgora(await carregarCidade(tx, m.temporada_id, id), agora));
   const atacante = cidades.get(m.jogador_id)!;
@@ -235,7 +238,14 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
     local: defensor ? miliciaLocalDoTerritorio(destino, agora) : 0,
   };
   const miliciaDefendendo = exercito({ lanceiro: totalDasMilicias(milicias) });
-  const exercitoDefensor = grupoDefensor ? somarExercitos(grupoDefensor.tropas, miliciaDefendendo) : exercito(barbaros);
+  // Reforços: tropas de quem tem acesso militar com o dono, paradas aqui, defendem junto.
+  const reforcos = (defensor ? donosReforco : [])
+    .map((id) => ({ jogadorId: id, cidade: cidades.get(id)!, tropas: { ...grupoEm(cidades.get(id)!, destino.id).tropas } }))
+    .filter((r) => totalUnidades(r.tropas) > 0);
+  const tropasReforco = reforcos.reduce((soma, r) => somarExercitos(soma, r.tropas), exercito());
+  const exercitoDefensor = grupoDefensor
+    ? somarExercitos(somarExercitos(grupoDefensor.tropas, miliciaDefendendo), tropasReforco)
+    : exercito(barbaros);
 
   // Paliçada pronta no território atacado (só jogadores constroem; bárbaros não têm).
   const [comPalicada] = defensor
@@ -265,11 +275,13 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
   });
   const atacanteVenceu = batalha.vencedor === 'atacante';
   const conquistou = tipo === 'conquista' && batalha.permiteConquista;
-  // Perdas do defensor divididas entre as tropas do dono e a milícia, na proporção de cada um.
-  const [perdasDono, perdasMilicia] = distribuirPerdas(
-    [grupoDefensor?.tropas ?? exercito(), miliciaDefendendo],
+  // Perdas do defensor divididas entre as tropas do dono, a milícia e os reforços, na proporção de cada um.
+  const [perdasDono, perdasMilicia, ...perdasReforcos] = distribuirPerdas(
+    [grupoDefensor?.tropas ?? exercito(), miliciaDefendendo, ...reforcos.map((r) => r.tropas)],
     batalha.perdasDefensor,
   );
+  const reforcosNoRelatorio = reforcos.map((r, i) => ({ jogadorId: r.jogadorId, tropas: r.tropas, perdas: perdasReforcos[i]! }));
+  const sobreviventesReforco = (i: number) => mapearExercito((t) => reforcos[i]!.tropas[t] - perdasReforcos[i]![t]);
   const sobreviventesDono = mapearExercito((t) => (grupoDefensor?.tropas[t] ?? 0) - perdasDono![t]);
   const miliciasDepois = miliciasDepoisDasPerdas(milicias, perdasMilicia!.lanceiro);
 
@@ -315,7 +327,7 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
     // Lotes que ficariam prontos no acampamento do território perdido: ficam prontos na cidade do dono antigo.
     await tx`update filas_treino set territorio_id = null where territorio_id = ${destino.id}`;
     await tx`delete from estradas where territorio_id = ${destino.id}`;
-    grupoEm(atacante, destino.id).tropas = batalha.sobreviventesAtacante;
+    grupoEm(atacante, destino.id).tropas = somarExercitos(grupoEm(atacante, destino.id).tropas, batalha.sobreviventesAtacante);
     // Povoado: muda de dono. Neutro, é leal na hora (a vila já vem no nível 1); tomado de outro jogador,
     // só dá bônus depois da lealdade, a não ser que quem toma já tenha sido dono (volta com a lealdade que
     // tinha; o povoado lembra a de cada ex-dono). A milícia do antigo dono se dispersa; a cidade livre só entrega
@@ -338,6 +350,14 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
                milicia_entregue = milicia_entregue or ${milicia}
          where id = ${povoado.id}`;
     }
+    // Reforços que sobraram voltam direto para a cidade de cada um.
+    reforcos.forEach((r, i) => {
+      grupoEm(r.cidade, destino.id).tropas = exercito();
+      if (r.cidade.carregada.territorioId) {
+        const casa = grupoEm(r.cidade, r.cidade.carregada.territorioId);
+        casa.tropas = somarExercitos(casa.tropas, sobreviventesReforco(i));
+      }
+    });
     if (defensor && grupoDefensor) {
       grupoDefensor.tropas = exercito();
       if (defensor.carregada.territorioId) {
@@ -348,6 +368,7 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
       await tx`delete from tropas where id = ${barbaros.id}`;
     }
   } else {
+    reforcos.forEach((r, i) => (grupoEm(r.cidade, destino.id).tropas = sobreviventesReforco(i)));
     if (grupoDefensor) {
       grupoDefensor.tropas = sobreviventesDono;
       await gravarMilicias(
@@ -429,6 +450,7 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
               guardaReal,
               miliciaLocal: milicias.local,
               cerco: bonusCerco > 0,
+              reforcos: reforcosNoRelatorio,
               heroiDefensor: heroiDefensor ? heroiNoRelatorio(heroiDefensor, atacanteVenceu) : null,
               forcaAtaque: batalha.forcaAtaque,
               forcaDefesa: batalha.forcaDefesa,
@@ -486,6 +508,26 @@ async function resolverReconhecimento(tx: Transacao, m: Marcha, agora: number) {
   await concluir(tx, m.id);
 }
 
+/**
+ * Reforço chega ao território do aliado: fica lá defendendo se o acesso militar ainda vale (ou se o território virou
+ * do próprio jogador); senão, volta para casa sem lutar.
+ */
+async function resolverReforco(tx: Transacao, m: Marcha, agora: number) {
+  const c = avancarAteAgora(await carregarCidade(tx, m.temporada_id, m.jogador_id), agora);
+  const destino = await territorio(tx, m.destino_id);
+  const fica =
+    destino.dono_id === m.jogador_id ||
+    (!!destino.dono_id && (await acessoMilitarEntre(tx, m.temporada_id, m.jogador_id, destino.dono_id, agora)));
+  if (fica) {
+    const grupo = grupoEm(c, destino.id);
+    grupo.tropas = somarExercitos(grupo.tropas, tropasDa(m));
+  } else {
+    await mandarDeVolta(tx, m, destino, tropasDa(m), recursos(), agora, null, c.carregada.territorioId, efeitosRaca(c.carregada.raca).velocidade);
+  }
+  await salvarCidade(tx, c);
+  await concluir(tx, m.id);
+}
+
 /** Tropas chegam em casa: entram no território de origem (se ainda for do jogador) ou na cidade, com o saque. */
 async function resolverRetorno(tx: Transacao, m: Marcha, agora: number) {
   const c = avancarAteAgora(await carregarCidade(tx, m.temporada_id, m.jogador_id), agora);
@@ -526,6 +568,7 @@ async function resolverMarcha(id: string): Promise<boolean> {
     // Retorno e movimento: as tropas chegam a um território próprio (ou à cidade, se ele foi perdido).
     if (m.tipo === 'retorno' || m.tipo === 'movimento') await resolverRetorno(tx, m, agora);
     else if (m.tipo === 'reconhecimento') await resolverReconhecimento(tx, m, agora);
+    else if (m.tipo === 'reforco') await resolverReforco(tx, m, agora);
     else await resolverAtaque(tx, m, agora);
     return true;
   });
@@ -561,6 +604,8 @@ Deno.serve(async (req) => {
   const rebelioes = await cuidarDosAusentes(erros, temporadasAtivas);
   // Hordas bárbaras: as que chegaram lutam; a próxima sai quando for a hora.
   await cuidarDasHordas(erros, temporadasAtivas);
+  // Reforços sem acesso militar (acabou, ou o território mudou de dono) voltam para casa.
+  for (const temporadaId of temporadasAtivas) await devolverReforcosSemAcesso(temporadaId, erros);
   // Depois das batalhas: placar, objetivos e, se for o caso, fim da temporada. Cada sala na sua transação.
   let encerrada = false;
   for (const temporadaId of temporadasAtivas) {

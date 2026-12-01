@@ -130,6 +130,22 @@ export function alcancaOAlvo<Id>(entrada: {
 }
 
 /**
+ * Um reforço que sai da origem (território do jogador) chega ao território do aliado? Só se o destino é de quem deu
+ * acesso militar (está no `corredor`) e há caminho por terras do jogador e do corredor.
+ */
+export function alcancaOReforco<Id>(entrada: {
+  grafo: Map<Id, Id[]>;
+  origem: Id;
+  destino: Id;
+  proprios: ReadonlySet<Id>;
+  corredor: ReadonlySet<Id>;
+}): boolean {
+  const { grafo, origem, destino, proprios, corredor } = entrada;
+  if (!proprios.has(origem) || !corredor.has(destino)) return false;
+  return alcancaveis(grafo, origem, (id) => proprios.has(id) || corredor.has(id)).has(destino);
+}
+
+/**
  * Cores dos jogadores no mapa: bem diferentes entre si e do marrom dos territórios neutros. As 8 primeiras são as
  * que a temporada distribui; as outras só aparecem quando alguém escolhe no perfil.
  */

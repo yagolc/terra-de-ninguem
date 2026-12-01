@@ -1,5 +1,5 @@
 // Textos para o jogador de cada motivo de recusa. Servidor e interface usam os mesmos.
-import type { MotivoRecusaAtaque, MotivoRecusaMovimento } from './ataques.ts';
+import type { MotivoRecusaAtaque, MotivoRecusaMovimento, MotivoRecusaReforco } from './ataques.ts';
 import type { MotivoRecusaInscricao } from './avisos.ts';
 import { BALANCEAMENTO } from './balanceamento.ts';
 import type { MotivoRecusaCambio } from './cambio.ts';
@@ -99,6 +99,13 @@ export const MENSAGENS_CAMBIO: Record<MotivoRecusaCambio, string> = {
   quantidade_invalida: `Troque pelo menos ${BALANCEAMENTO.cambio.minimo} de uma vez.`,
   recursos_insuficientes: 'Você não tem tudo isso para trocar.',
   armazem_cheio: 'O que você receberia não cabe no Armazém.',
+};
+
+export const MENSAGENS_REFORCO: Record<MotivoRecusaReforco, string> = {
+  origem_invalida: 'As tropas precisam sair de um território seu.',
+  sem_acesso: 'Só dá para reforçar um território de quem tem acesso militar com você, por um caminho de terras suas ou dele.',
+  sem_tropas: 'Escolha pelo menos uma tropa.',
+  tropas_insuficientes: 'Você não tem tantas tropas nesse território.',
 };
 
 export const MENSAGENS_MISSAO: Record<MotivoRecusaMissao, string> = {

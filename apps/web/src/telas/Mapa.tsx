@@ -240,6 +240,8 @@ export default function Mapa({ sessao }: { sessao: Session }) {
                         ? <Icone de="↩️" />
                         : m.tipo === 'movimento'
                           ? <Icone de="🚶" />
+                          : m.tipo === 'reforco'
+                            ? <Icone de="🛡️" />
                           : m.tipo === 'saque'
                             ? <Icone de="💰" />
                             : <Icone de="🚩" />}{' '}
@@ -249,7 +251,9 @@ export default function Mapa({ sessao }: { sessao: Session }) {
                         ? `Batedor voltando de ${nomeDe(m.origemId)}`
                         : m.tipo === 'retorno'
                           ? `Voltando de ${nomeDe(m.origemId)}`
-                          : `${nomeDe(m.origemId)} → ${nomeDe(m.destinoId)}`}
+                          : m.tipo === 'reforco'
+                            ? `Reforço para ${nomeDe(m.destinoId)}`
+                            : `${nomeDe(m.origemId)} → ${nomeDe(m.destinoId)}`}
                     {' · '}
                     {TIPOS_UNIDADE.filter((t) => m.tropas[t] > 0)
                       .map((t) => `${m.tropas[t]}${UNIDADES_INFO[t].icone}`)

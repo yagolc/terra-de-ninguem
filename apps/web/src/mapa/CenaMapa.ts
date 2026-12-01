@@ -147,7 +147,7 @@ export class CenaMapa extends Phaser.Scene {
     const { dados } = this.opcoes;
     for (const m of dados.marchas) {
       const batedor = m.tipo === 'reconhecimento' || (m.tipo === 'retorno' && m.tropas.lanceiro + m.tropas.arqueiro + m.tropas.cavalaria === 0);
-      const cor = batedor ? 0xc39bd3 : m.tipo === 'retorno' ? 0x8fd18a : m.tipo === 'movimento' ? 0x7fb3e8 : 0xe8c475;
+      const cor = batedor ? 0xc39bd3 : m.tipo === 'retorno' ? 0x8fd18a : m.tipo === 'movimento' || m.tipo === 'reforco' ? 0x7fb3e8 : 0xe8c475;
       this.desenharSeta(g, m.origemId, m.destinoId, cor, 3);
     }
     for (const m of dados.marchasVistas) this.desenharSeta(g, m.origemId, m.destinoId, COR_AMEACA, 4);

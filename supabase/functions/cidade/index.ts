@@ -1,7 +1,8 @@
 // Edge Function `cidade`: comandos do jogador, validados com o pacote de regras.
 // Corpo: { acao: 'entrar', raca, nome? } (funda a cidade, se ainda não houver, e sorteia o objetivo) | { acao: 'evoluir_predio', tipo } | { acao: 'alocar_trabalhadores', alocacao }
 //      | { acao: 'treinar_tropas', tipo, quantidade, territorio_id? } (territorio_id: acampamento militar onde fica pronto)
-//      | { acao: 'enviar_marcha', origem_id, destino_id, tipo: 'saque' | 'conquista' | 'movimento', tropas }
+//      | { acao: 'enviar_marcha', origem_id, destino_id, tipo: 'saque' | 'conquista' | 'movimento' | 'reforco', tropas }
+//        (reforco: defender um território de quem tem acesso militar com você) | { acao: 'retirar_reforco', territorio_id }
 //      | { acao: 'enviar_reconhecimento', origem_id, destino_id }
 //      | { acao: 'construir_estrutura', territorio_id, tipo: 'torre' | 'palicada' | 'entreposto' | 'acampamento' }
 //      | { acao: 'destruir_estrutura', territorio_id } (sem devolver nada; abre espaço para outra)
@@ -31,6 +32,7 @@
 // Publicar com: npx supabase functions deploy cidade --no-verify-jwt (o token é validado no código).
 import {
   MENSAGENS_ALOCACAO,
+  MENSAGENS_REFORCO,
   MENSAGENS_CAMBIO,
   MENSAGENS_ATAQUE,
   MENSAGENS_CARTA,
@@ -54,6 +56,7 @@ import {
   TIPOS_PREDIO,
   TIPOS_UNIDADE,
   alcancaOAlvo,
+  alcancaOReforco,
   bonusHeroi,
   cancelarObra,
   cancelarTreino,
@@ -86,6 +89,7 @@ import {
   verificarEvolucao,
   verificarMelhoriaVila,
   verificarMovimento,
+  verificarReforco,
   verificarReconhecimento,
   verificarRecrutamento,
   verificarResgateMissao,
@@ -118,6 +122,7 @@ import { escolherPet, libertarPet, pagarResgate, pedirResgate } from '../_compar
 import { atualizarReporte, enviarReporte, votarReporte } from '../_compartilhado/reportes.ts';
 import { salvarPerfil } from '../_compartilhado/perfil.ts';
 import { fimDoPacto, terrasParaMarchar } from '../_compartilhado/pombos.ts';
+import { recolherReforco } from '../_compartilhado/reforcos.ts';
 import { testarAviso } from '../_compartilhado/avisos.ts';
 import { marcarPresenca } from '../_compartilhado/ausencia.ts';
 import { garantirObjetivo } from '../_compartilhado/objetivos.ts';
@@ -208,8 +213,32 @@ async function enviarMarcha(
     return chegada;
   }
 
+  // Reforço: tropas vão defender um território de quem tem acesso militar com o jogador (sem herói).
+  if (corpo.tipo === 'reforco') {
+    if (corpo.com_heroi) throw new ErroDoJogo('O herói não vai em reforço: ele defende só as suas terras.');
+    const terras = await terrasParaMarchar(tx, temporada.id, jogadorId, agora);
+    const v = verificarReforco({
+      enviar,
+      disponiveis: grupo?.tropas ?? mapearExercito(() => 0),
+      origemDoJogador: origem.dono_id === jogadorId,
+      alcanca: alcancaOReforco({ ...terras, origem: origemId, destino: destinoId }),
+    });
+    if (!v.ok) throw new ErroDoJogo(MENSAGENS_REFORCO[v.motivo]);
+    grupo!.tropas = mapearExercito((t) => grupo!.tropas[t] - enviar[t]);
+    const chegada = agora + duracaoMarchaMs(origem, destino, enviar, efeitosRaca(c.carregada.raca).velocidade);
+    await tx`
+      insert into marchas (temporada_id, jogador_id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria, partida_em, chegada_em)
+      values (${temporada.id}, ${jogadorId}, ${origemId}, ${destinoId}, 'reforco',
+              ${enviar.lanceiro}, ${enviar.arqueiro}, ${enviar.cavalaria}, ${new Date(agora)}, ${new Date(chegada)})`;
+    return chegada;
+  }
+
   const tipo = corpo.tipo as TipoAtaque;
   if (!TIPOS_ATAQUE.includes(tipo)) throw new ErroDoJogo('Tipo de ataque desconhecido.');
+  // Não se ataca um território onde há tropas suas de reforço: chame-as de volta antes.
+  if (c.grupos.some((g) => g.territorioId === destinoId && totalUnidades(g.tropas) > 0)) {
+    throw new ErroDoJogo('Você tem tropas de reforço nesse território. Chame-as de volta antes de atacá-lo.');
+  }
   if (origemId === destinoId) throw new ErroDoJogo('Território desconhecido.');
 
   // Vizinho da origem ou, com acesso militar, vizinho das terras de quem deu o acesso (menos as do dono do alvo).
@@ -816,6 +845,16 @@ async function executar(jogadorId: string, corpo: Record<string, unknown>): Prom
       case 'responder_pacto': {
         const ate = await responderPacto(tx, temporada, jogadorId, corpo, agora);
         resultado.pacto_ate = ate === null ? null : new Date(ate).toISOString();
+        break;
+      }
+      case 'retirar_reforco': {
+        const territorioId = String(corpo.territorio_id ?? '');
+        if (!UUID.test(territorioId)) throw new ErroDoJogo('Território desconhecido.');
+        const [t] = await tx<{ dono_id: string | null }[]>`select dono_id from territorios where id = ${territorioId} and temporada_id = ${temporada.id}`;
+        if (!t || t.dono_id === jogadorId) throw new ErroDoJogo('Esse território é seu: use mover tropas.');
+        const voltam = await recolherReforco(tx, c, territorioId, agora);
+        if (voltam === 0) throw new ErroDoJogo('Você não tem tropas de reforço nesse território.');
+        resultado.voltam = voltam;
         break;
       }
       case 'enviar_marcha': {

@@ -364,6 +364,12 @@ export default function Regras() {
           seguem mesmo se o acesso acabar. Também é secreto e não se rompe, e não impede ataques entre os dois: para isso, combine
           também um pacto de não agressão.
         </p>
+        <p>
+          <b><Icone de="🛡️" /> Reforço aliado:</b> com acesso militar aceito, dá para mandar tropas defender um território do
+          parceiro (em <b>Mover tropas</b>, escolha o território dele). Elas lutam junto com as dele em toda defesa, contra jogadores
+          e hordas, e as perdas se dividem na proporção. Continuam suas: comem e recebem soldo da sua cidade. Voltam sozinhas quando
+          o acesso acaba ou o território muda de dono, e você pode chamá-las de volta antes no painel do território.
+        </p>
       </Secao>
 
       <Secao icone="🤝" titulo="Diplomacia">

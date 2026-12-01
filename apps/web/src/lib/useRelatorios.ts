@@ -36,6 +36,8 @@ export type DadosBatalha = {
   miliciaLocal?: number;
   /** O defensor estava sitiado (defesa a mais; desde a temporada 6). */
   cerco?: boolean;
+  /** Reforços de aliados que defenderam junto (desde a temporada 6). */
+  reforcos?: { jogadorId: string; tropas: Exercito; perdas: Exercito }[];
   forcaAtaque: number;
   forcaDefesa: number;
   margem: number | null;

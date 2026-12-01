@@ -116,3 +116,26 @@ describe('verificarMovimento', () => {
     expect(mover({ enviar: exercito({ arqueiro: 7 }) })).toEqual({ ok: false, motivo: 'tropas_insuficientes' });
   });
 });
+
+describe('reforço aliado', () => {
+  it('confere origem, acesso e tropas', async () => {
+    const { verificarReforco } = await import('./ataques.ts');
+    const { exercito } = await import('./util.ts');
+    const base = { enviar: exercito({ lanceiro: 5 }), disponiveis: exercito({ lanceiro: 10 }), origemDoJogador: true, alcanca: true };
+    expect(verificarReforco(base)).toEqual({ ok: true });
+    expect(verificarReforco({ ...base, origemDoJogador: false })).toEqual({ ok: false, motivo: 'origem_invalida' });
+    expect(verificarReforco({ ...base, alcanca: false })).toEqual({ ok: false, motivo: 'sem_acesso' });
+    expect(verificarReforco({ ...base, enviar: exercito() })).toEqual({ ok: false, motivo: 'sem_tropas' });
+    expect(verificarReforco({ ...base, enviar: exercito({ lanceiro: 11 }) })).toEqual({ ok: false, motivo: 'tropas_insuficientes' });
+  });
+
+  it('só alcança território do aliado por terras próprias ou dele', async () => {
+    const { alcancaOReforco, grafoDeFronteiras } = await import('./territorios.ts');
+    // 1 (meu) - 2 (aliado) - 3 (aliado) - 4 (neutro) - 5 (aliado)
+    const grafo = grafoDeFronteiras([[1, 2], [2, 3], [3, 4], [4, 5]] as const);
+    const base = { grafo, origem: 1, proprios: new Set([1]), corredor: new Set([2, 3, 5]) };
+    expect(alcancaOReforco({ ...base, destino: 3 })).toBe(true);
+    expect(alcancaOReforco({ ...base, destino: 5 })).toBe(false);
+    expect(alcancaOReforco({ ...base, destino: 4 })).toBe(false);
+  });
+});

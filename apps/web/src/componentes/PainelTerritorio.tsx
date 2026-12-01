@@ -42,6 +42,8 @@ export default function PainelTerritorio({
 }: Props) {
   const [enviandoBatedor, setEnviandoBatedor] = useState(false);
   const [erroBatedor, setErroBatedor] = useState<string | null>(null);
+  const [chamando, setChamando] = useState(false);
+  const [erroChamada, setErroChamada] = useState<string | null>(null);
   const t = dados.territorios.find((x) => x.id === id);
   if (!t) return null;
 
@@ -71,6 +73,19 @@ export default function PainelTerritorio({
   const miliciaSalva = { base: t.milicia_local, desde: t.milicia_local_desde ? Date.parse(t.milicia_local_desde) : null };
   const milicia = miliciaLocalAgora(miliciaSalva, agora);
   const proximoMiliciano = proximoLanceiroDaMilicia(miliciaSalva, agora);
+
+  async function chamarDeVolta() {
+    setChamando(true);
+    setErroChamada(null);
+    try {
+      await chamarFuncao('cidade', { acao: 'retirar_reforco', territorio_id: t!.id });
+      onBatedorEnviado(`Suas tropas estão voltando de ${t!.nome}.`);
+    } catch (e) {
+      setErroChamada(e instanceof Error ? e.message : 'Não foi possível chamar as tropas de volta.');
+    } finally {
+      setChamando(false);
+    }
+  }
 
   async function enviarBatedor() {
     // Sai do território próprio vizinho mais perto do alvo (ou, sem vizinho, do mais perto pelo acesso militar).
@@ -219,16 +234,51 @@ export default function PainelTerritorio({
 
       {minhas && totalUnidades(minhas) > 0 && (
         <div className="rounded-lg bg-noite/60 px-3 py-2 text-sm">
-          <span className="text-pergaminho-escuro">Suas tropas aqui: </span>
+          <span className="text-pergaminho-escuro">{meu ? 'Suas tropas aqui: ' : 'Suas tropas de reforço aqui: '}</span>
           {TIPOS_UNIDADE.filter((tipo) => minhas[tipo] > 0)
             .map((tipo) => `${UNIDADES_INFO[tipo].icone} ${minhas[tipo]} ${UNIDADES_INFO[tipo].plural.toLowerCase()}`)
             .join(' · ')}
-          <button
-            onClick={onMover}
-            className="mt-2 w-full rounded-lg border border-ouro/60 px-3 py-1.5 text-sm font-semibold text-ouro hover:bg-ouro/10"
-          >
-            <Icone de="🚶" /> Mover tropas daqui
-          </button>
+          {meu ? (
+            <button
+              onClick={onMover}
+              className="mt-2 w-full rounded-lg border border-ouro/60 px-3 py-1.5 text-sm font-semibold text-ouro hover:bg-ouro/10"
+            >
+              <Icone de="🚶" /> Mover tropas ou reforçar um aliado
+            </button>
+          ) : (
+            <>
+              <span className="mt-1 block text-xs text-pergaminho-escuro">
+                Defendem junto com as de {dono?.nome ?? 'seu aliado'} e voltam sozinhas quando o acesso militar acabar.
+              </span>
+              <button
+                onClick={() => void chamarDeVolta()}
+                disabled={chamando}
+                className="mt-2 w-full rounded-lg border border-ouro/60 px-3 py-1.5 text-sm font-semibold text-ouro hover:bg-ouro/10 disabled:opacity-50"
+              >
+                <Icone de="↩️" /> Chamar de volta
+              </button>
+              {erroChamada && <p className="mt-1 text-xs text-red-300">{erroChamada}</p>}
+            </>
+          )}
+        </div>
+      )}
+
+      {meu && (dados.reforcosRecebidos.get(t.id) ?? []).length > 0 && (
+        <div className="rounded-lg border border-ouro/40 bg-ouro/5 px-3 py-2 text-sm">
+          <p className="font-semibold">
+            <Icone de="🛡️" /> Reforços de aliados
+          </p>
+          <ul className="mt-1 space-y-0.5 text-xs">
+            {dados.reforcosRecebidos.get(t.id)!.map((r) => (
+              <li key={r.donoId}>
+                {dados.jogadores.get(r.donoId)?.nome ?? 'Aliado'}:{' '}
+                {TIPOS_UNIDADE.filter((tipo) => r.tropas[tipo] > 0)
+                  .map((tipo) => `${UNIDADES_INFO[tipo].icone} ${r.tropas[tipo]} ${UNIDADES_INFO[tipo].plural.toLowerCase()}`)
+                  .join(' · ')}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs text-pergaminho-escuro">Defendem junto com as suas e dividem as perdas. Voltam quando o acesso militar acabar.</p>
         </div>
       )}
 

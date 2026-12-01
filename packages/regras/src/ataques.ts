@@ -129,3 +129,25 @@ export function verificarMovimento(entrada: {
   if (TIPOS_UNIDADE.some((t) => enviar[t] > disponiveis[t])) return { ok: false, motivo: 'tropas_insuficientes' };
   return { ok: true };
 }
+
+export type MotivoRecusaReforco = 'origem_invalida' | 'sem_acesso' | 'sem_tropas' | 'tropas_insuficientes';
+
+/**
+ * Confere um reforço: tropas de um território do jogador vão defender um território de quem tem acesso militar com ele
+ * (`alcanca`: `alcancaOReforco`). Elas lutam junto com as do aliado nas defesas e voltam quando o acesso acaba.
+ */
+export function verificarReforco(entrada: {
+  enviar: Exercito;
+  disponiveis: Exercito;
+  origemDoJogador: boolean;
+  alcanca: boolean;
+}): Verificacao<object, MotivoRecusaReforco> {
+  const { enviar, disponiveis } = entrada;
+  if (!entrada.origemDoJogador) return { ok: false, motivo: 'origem_invalida' };
+  if (!entrada.alcanca) return { ok: false, motivo: 'sem_acesso' };
+  if (TIPOS_UNIDADE.some((t) => !Number.isInteger(enviar[t]) || enviar[t] < 0) || totalUnidades(enviar) === 0) {
+    return { ok: false, motivo: 'sem_tropas' };
+  }
+  if (TIPOS_UNIDADE.some((t) => enviar[t] > disponiveis[t])) return { ok: false, motivo: 'tropas_insuficientes' };
+  return { ok: true };
+}

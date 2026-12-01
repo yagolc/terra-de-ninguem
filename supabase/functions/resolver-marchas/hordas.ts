@@ -30,10 +30,11 @@ import {
   type Terreno,
   type TipoPovoado,
 } from '../../../packages/regras/src/index.ts';
-import { avancarAteAgora, carregarCidade, grupoEm, salvarCidade } from '../_compartilhado/cidade.ts';
+import { avancarAteAgora, carregarCidade, grupoEm, salvarCidade, type CidadeAvancada } from '../_compartilhado/cidade.ts';
 import { sql, type Transacao } from '../_compartilhado/db.ts';
 import { posicionarHeroi } from '../_compartilhado/herois.ts';
 import { sitiadoAte } from '../_compartilhado/cerco.ts';
+import { donosDeReforcos } from '../_compartilhado/reforcos.ts';
 import { gravarMilicias, miliciaLocalDoTerritorio, trocarMiliciaLocal } from '../_compartilhado/milicia.ts';
 
 type Horda = {
@@ -125,7 +126,16 @@ export async function resolverHorda(id: string): Promise<boolean> {
       return true;
     }
 
-    const defensor = avancarAteAgora(await carregarCidade(tx, h.temporada_id, destino.dono_id), agora);
+    // O dono e os aliados com reforço parado ali; as cidades travadas sempre na ordem dos ids.
+    const donosReforco = await donosDeReforcos(tx, destino.id, destino.dono_id);
+    const cidades = new Map<string, CidadeAvancada>();
+    for (const jogador of [destino.dono_id, ...donosReforco].sort()) {
+      cidades.set(jogador, avancarAteAgora(await carregarCidade(tx, h.temporada_id, jogador), agora));
+    }
+    const defensor = cidades.get(destino.dono_id)!;
+    const reforcos = donosReforco
+      .map((jogadorId) => ({ cidade: cidades.get(jogadorId)!, tropas: { ...grupoEm(cidades.get(jogadorId)!, destino.id).tropas } }))
+      .filter((r) => totalUnidades(r.tropas) > 0);
     const heroiDefensor = defensor.carregada.heroi?.territorioId === destino.id ? defensor.carregada.heroi : null;
     const [povoado] = await tx<{ id: string; tipo: TipoPovoado; milicia: number }[]>`
       select id, tipo, milicia from povoados where territorio_id = ${destino.id} for update`;
@@ -145,7 +155,7 @@ export async function resolverHorda(id: string): Promise<boolean> {
     const bonusCerco = bonusDoCerco(await sitiadoAte(tx, h.temporada_id, destino.dono_id, agora), agora);
     const batalha = resolverBatalha({
       atacante: horda,
-      defensor: somarExercitos(grupo.tropas, miliciaDefendendo),
+      defensor: reforcos.reduce((soma, r) => somarExercitos(soma, r.tropas), somarExercitos(grupo.tropas, miliciaDefendendo)),
       terreno: destino.terreno,
       nivelMuralha: destino.cidade_principal ? defensor.estado.predios.muralha : 0,
       palicada: !!comPalicada,
@@ -156,7 +166,11 @@ export async function resolverHorda(id: string): Promise<boolean> {
     });
     const hordaVenceu = batalha.vencedor === 'atacante';
     const conquistou = hordaVenceu && !destino.cidade_principal && batalha.permiteConquista;
-    const [perdasDono, perdasMilicia] = distribuirPerdas([grupo.tropas, miliciaDefendendo], batalha.perdasDefensor);
+    const [perdasDono, perdasMilicia, ...perdasReforcos] = distribuirPerdas(
+      [grupo.tropas, miliciaDefendendo, ...reforcos.map((r) => r.tropas)],
+      batalha.perdasDefensor,
+    );
+    const sobreviventesReforco = (i: number) => mapearExercito((t) => reforcos[i]!.tropas[t] - perdasReforcos[i]![t]);
     const sobreviventesDono = mapearExercito((t) => grupo.tropas[t] - perdasDono![t]);
     const miliciasDepois = miliciasDepoisDasPerdas(milicias, perdasMilicia!.lanceiro);
 
@@ -185,6 +199,14 @@ export async function resolverHorda(id: string): Promise<boolean> {
       await tx`update filas_treino set territorio_id = null where territorio_id = ${destino.id}`;
       await tx`delete from estradas where territorio_id = ${destino.id}`;
       grupo.tropas = exercito();
+      // Reforços que sobraram voltam para a cidade de cada um.
+      reforcos.forEach((r, i) => {
+        grupoEm(r.cidade, destino.id).tropas = exercito();
+        if (r.cidade.carregada.territorioId) {
+          const casa = grupoEm(r.cidade, r.cidade.carregada.territorioId);
+          casa.tropas = somarExercitos(casa.tropas, sobreviventesReforco(i));
+        }
+      });
       if (defensor.carregada.territorioId) {
         const casa = grupoEm(defensor, defensor.carregada.territorioId);
         casa.tropas = somarExercitos(casa.tropas, sobreviventesDono);
@@ -202,6 +224,7 @@ export async function resolverHorda(id: string): Promise<boolean> {
       }
     } else {
       grupo.tropas = sobreviventesDono;
+      reforcos.forEach((r, i) => (grupoEm(r.cidade, destino.id).tropas = sobreviventesReforco(i)));
       await gravarMilicias(
         tx,
         { territorioId: destino.id, povoadoId: povoado?.id ?? null, cidadeId: defensor.carregada.id },
@@ -217,7 +240,7 @@ export async function resolverHorda(id: string): Promise<boolean> {
         feridoAte: feridoAte(agora),
       });
     }
-    await salvarCidade(tx, defensor);
+    for (const cidade of cidades.values()) await salvarCidade(tx, cidade);
 
     await tx`
       update hordas
