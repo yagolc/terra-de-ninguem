@@ -12,6 +12,9 @@ import {
   feridoAte,
   geradorComSemente,
   mapearExercito,
+  miliciasDepoisDasPerdas,
+  totalDasMilicias,
+  type Milicias,
   origemDaHorda,
   proximaHordaEm,
   receberSaque,
@@ -29,6 +32,7 @@ import {
 import { avancarAteAgora, carregarCidade, grupoEm, salvarCidade } from '../_compartilhado/cidade.ts';
 import { sql, type Transacao } from '../_compartilhado/db.ts';
 import { posicionarHeroi } from '../_compartilhado/herois.ts';
+import { gravarMilicias, miliciaLocalDoTerritorio, trocarMiliciaLocal } from '../_compartilhado/milicia.ts';
 
 type Horda = {
   id: string;
@@ -100,8 +104,18 @@ export async function resolverHorda(id: string): Promise<boolean> {
     if (!h) return false;
     const agora = Date.now();
     const horda = exercito({ lanceiro: h.lanceiro, arqueiro: h.arqueiro, cavalaria: h.cavalaria });
-    const [destino] = await tx<{ id: string; dono_id: string | null; cidade_principal: boolean; terreno: Terreno }[]>`
-      select id, dono_id, cidade_principal, terreno from territorios where id = ${h.territorio_id} for update`;
+    const [destino] = await tx<
+      {
+        id: string;
+        dono_id: string | null;
+        cidade_principal: boolean;
+        terreno: Terreno;
+        milicia_local: number;
+        milicia_local_desde: Date | null;
+      }[]
+    >`
+      select id, dono_id, cidade_principal, terreno, milicia_local, milicia_local_desde
+        from territorios where id = ${h.territorio_id} for update`;
 
     // O território virou neutro antes de ela chegar: os bárbaros não brigam entre si, a horda se dispersa.
     if (!destino?.dono_id) {
@@ -115,7 +129,12 @@ export async function resolverHorda(id: string): Promise<boolean> {
       select id, tipo, milicia from povoados where territorio_id = ${destino.id} for update`;
     const cidadeLivre = povoado?.tipo === 'cidade_livre';
     const guardaReal = destino.cidade_principal ? defensor.carregada.guardaReal : 0;
-    const miliciaDefendendo = exercito({ lanceiro: (cidadeLivre ? povoado.milicia : 0) + guardaReal });
+    const milicias: Milicias = {
+      povoado: cidadeLivre ? povoado.milicia : 0,
+      guarda: guardaReal,
+      local: miliciaLocalDoTerritorio(destino, agora),
+    };
+    const miliciaDefendendo = exercito({ lanceiro: totalDasMilicias(milicias) });
     const grupo = grupoEm(defensor, destino.id);
     const [comPalicada] = await tx`
       select 1 from estruturas where territorio_id = ${destino.id} and tipo = 'palicada' and pronto_em <= ${new Date(agora)}`;
@@ -135,7 +154,7 @@ export async function resolverHorda(id: string): Promise<boolean> {
     const conquistou = hordaVenceu && !destino.cidade_principal && batalha.permiteConquista;
     const [perdasDono, perdasMilicia] = distribuirPerdas([grupo.tropas, miliciaDefendendo], batalha.perdasDefensor);
     const sobreviventesDono = mapearExercito((t) => grupo.tropas[t] - perdasDono![t]);
-    const miliciaDepois = miliciaDefendendo.lanceiro - perdasMilicia!.lanceiro;
+    const miliciasDepois = miliciasDepoisDasPerdas(milicias, perdasMilicia!.lanceiro);
 
     let ouro = 0;
     let saque = recursos();
@@ -157,6 +176,7 @@ export async function resolverHorda(id: string): Promise<boolean> {
     if (conquistou) {
       // O território volta a ser neutro, com a horda de guarda; quem sobrou do dono recua para a cidade dele.
       await tx`update territorios set dono_id = null where id = ${destino.id}`;
+      await trocarMiliciaLocal(tx, destino.id, false, agora);
       await tx`delete from estruturas where territorio_id = ${destino.id}`;
       await tx`update filas_treino set territorio_id = null where territorio_id = ${destino.id}`;
       await tx`delete from estradas where territorio_id = ${destino.id}`;
@@ -178,12 +198,13 @@ export async function resolverHorda(id: string): Promise<boolean> {
       }
     } else {
       grupo.tropas = sobreviventesDono;
-      if (povoado && cidadeLivre && miliciaDepois !== miliciaDefendendo.lanceiro) {
-        await tx`update povoados set milicia = ${miliciaDepois} where id = ${povoado.id}`;
-      }
-      if (guardaReal > 0 && miliciaDepois !== guardaReal) {
-        await tx`update cidades set guarda_real = ${miliciaDepois} where id = ${defensor.carregada.id}`;
-      }
+      await gravarMilicias(
+        tx,
+        { territorioId: destino.id, povoadoId: povoado?.id ?? null, cidadeId: defensor.carregada.id },
+        milicias,
+        miliciasDepois,
+        agora,
+      );
     }
     if (heroiDefensor && hordaVenceu) {
       await posicionarHeroi(tx, heroiDefensor.id, {

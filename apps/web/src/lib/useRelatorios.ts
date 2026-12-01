@@ -32,6 +32,8 @@ export type DadosBatalha = {
   racaAtacante?: Raca | null;
   racaDefensor?: Raca | null;
   guardaReal?: number;
+  /** Lanceiros da milícia local que defendiam (desde a temporada 6). */
+  miliciaLocal?: number;
   forcaAtaque: number;
   forcaDefesa: number;
   margem: number | null;

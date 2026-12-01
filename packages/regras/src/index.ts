@@ -13,6 +13,7 @@ export * from './hordas.ts';
 export * from './loja.ts';
 export * from './marcha.ts';
 export * from './mensagens.ts';
+export * from './milicia.ts';
 export * from './missoes.ts';
 export * from './nome.ts';
 export * from './perfil.ts';

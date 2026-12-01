@@ -171,6 +171,12 @@ export default function Regras() {
           nível, mas só no território da cidade.
         </p>
         <p>
+          <b><Icone de="🛡️" /> Milícia local:</b> todo território de jogador fora da cidade principal tem lanceiros que o defendem sem ocupar
+          população nem comer. Quem conquista começa com <b>{B.miliciaLocal.inicial}</b>, e ganha mais 1 a cada{' '}
+          {B.miliciaLocal.horasPorLanceiro} h de posse, até <b>{B.miliciaLocal.maximo}</b>. As baixas da milícia numa batalha só voltam com o
+          tempo. Território vazio não sai de graça: tomar um pede um ataque de verdade.
+        </p>
+        <p>
           Quem perde a batalha perde <b>{pct(B.batalha.perdaPerdedor)}</b> do exército. O vencedor perde menos quanto maior a vantagem.
           A sorte muda a força do atacante em no máximo <b>±{pct(B.batalha.sorteMaxima)}</b>: a estratégia decide. Os defensores que
           sobram num território conquistado recuam para a cidade do dono.

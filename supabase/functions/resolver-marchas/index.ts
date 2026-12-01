@@ -24,6 +24,9 @@ import {
   conquistaDePovoado,
   lerLealdades,
   mapearExercito,
+  miliciasDepoisDasPerdas,
+  totalDasMilicias,
+  type Milicias,
   receberSaque,
   recursos,
   resolverBatalha,
@@ -43,6 +46,7 @@ import { avancarAteAgora, carregarCidade, grupoEm, salvarCidade, type CidadeAvan
 import { sql, type Transacao } from '../_compartilhado/db.ts';
 import { heroiNoRelatorio, heroiNoTerritorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
 import { atualizarPlacar } from '../_compartilhado/objetivos.ts';
+import { gravarMilicias, miliciaLocalDoTerritorio, trocarMiliciaLocal } from '../_compartilhado/milicia.ts';
 import { moverPetNoSaque } from '../_compartilhado/pets.ts';
 import { fimDoPacto } from '../_compartilhado/pombos.ts';
 import { avisarJogadores } from '../_compartilhado/avisos.ts';
@@ -66,12 +70,23 @@ type Marcha = {
   heroi_id: string | null;
 };
 
-type Territorio = { id: string; dono_id: string | null; cidade_principal: boolean; terreno: Terreno; x: number; y: number };
+type Territorio = {
+  id: string;
+  dono_id: string | null;
+  cidade_principal: boolean;
+  terreno: Terreno;
+  x: number;
+  y: number;
+  milicia_local: number;
+  milicia_local_desde: Date | null;
+};
 
 const tropasDa = (m: Marcha): Exercito => exercito({ lanceiro: m.lanceiro, arqueiro: m.arqueiro, cavalaria: m.cavalaria });
 
 async function territorio(tx: Transacao, id: string): Promise<Territorio> {
-  const [t] = await tx<Territorio[]>`select id, dono_id, cidade_principal, terreno, x, y from territorios where id = ${id} for update`;
+  const [t] = await tx<Territorio[]>`
+    select id, dono_id, cidade_principal, terreno, x, y, milicia_local, milicia_local_desde
+      from territorios where id = ${id} for update`;
   return t!;
 }
 
@@ -209,9 +224,15 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
   >`select id, tipo, nivel, saqueada_em, milicia, milicia_entregue, leal_desde, lealdades
       from povoados where territorio_id = ${destino.id} for update`;
   const cidadeLivre = povoado?.tipo === 'cidade_livre';
-  // Lanceiros extras do dono, fora da população: a milícia da cidade livre ou a Guarda Real na cidade do herdeiro.
+  // Lanceiros extras do dono, fora da população: a milícia da cidade livre, a Guarda Real na cidade do herdeiro e a
+  // milícia local de todo território dele fora da cidade.
   const guardaReal = defensor && destino.cidade_principal ? defensor.carregada.guardaReal : 0;
-  const miliciaDefendendo = exercito({ lanceiro: (defensor && cidadeLivre ? povoado.milicia : 0) + guardaReal });
+  const milicias: Milicias = {
+    povoado: defensor && cidadeLivre ? povoado.milicia : 0,
+    guarda: guardaReal,
+    local: defensor ? miliciaLocalDoTerritorio(destino, agora) : 0,
+  };
+  const miliciaDefendendo = exercito({ lanceiro: totalDasMilicias(milicias) });
   const exercitoDefensor = grupoDefensor ? somarExercitos(grupoDefensor.tropas, miliciaDefendendo) : exercito(barbaros);
 
   // Paliçada pronta no território atacado (só jogadores constroem; bárbaros não têm).
@@ -242,7 +263,7 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
     batalha.perdasDefensor,
   );
   const sobreviventesDono = mapearExercito((t) => (grupoDefensor?.tropas[t] ?? 0) - perdasDono![t]);
-  const miliciaDepois = miliciaDefendendo.lanceiro - perdasMilicia!.lanceiro;
+  const miliciasDepois = miliciasDepoisDasPerdas(milicias, perdasMilicia!.lanceiro);
 
   // Saque: a cidade principal (estoque do dono), a vila neutra (estoque dela) ou a vila de um jogador (volta ao nível 0).
   let saque = recursos();
@@ -280,6 +301,7 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
   if (conquistou) {
     // O atacante fica no território; os sobreviventes do defensor recuam para a cidade dele (bárbaros se dispersam).
     await tx`update territorios set dono_id = ${m.jogador_id} where id = ${destino.id}`;
+    await trocarMiliciaLocal(tx, destino.id, true, agora);
     // A estrutura e a estrada do território (prontas ou em obra) são destruídas na conquista.
     await tx`delete from estruturas where territorio_id = ${destino.id}`;
     // Lotes que ficariam prontos no acampamento do território perdido: ficam prontos na cidade do dono antigo.
@@ -320,12 +342,13 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
   } else {
     if (grupoDefensor) {
       grupoDefensor.tropas = sobreviventesDono;
-      if (povoado && cidadeLivre && miliciaDepois !== miliciaDefendendo.lanceiro) {
-        await tx`update povoados set milicia = ${miliciaDepois} where id = ${povoado.id}`;
-      }
-      if (guardaReal > 0 && miliciaDepois !== guardaReal) {
-        await tx`update cidades set guarda_real = ${miliciaDepois} where id = ${defensor!.carregada.id}`;
-      }
+      await gravarMilicias(
+        tx,
+        { territorioId: destino.id, povoadoId: povoado?.id ?? null, cidadeId: defensor!.carregada.id },
+        milicias,
+        miliciasDepois,
+        agora,
+      );
     } else if (barbaros) {
       const s = batalha.sobreviventesDefensor;
       if (totalUnidades(s) === 0) await tx`delete from tropas where id = ${barbaros.id}`;
@@ -396,6 +419,7 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
               racaAtacante: atacante.carregada.raca,
               racaDefensor: defensor?.carregada.raca ?? null,
               guardaReal,
+              miliciaLocal: milicias.local,
               heroiDefensor: heroiDefensor ? heroiNoRelatorio(heroiDefensor, atacanteVenceu) : null,
               forcaAtaque: batalha.forcaAtaque,
               forcaDefesa: batalha.forcaDefesa,
@@ -416,7 +440,9 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
  * desenha o caminho no mapa.
  */
 async function resolverReconhecimento(tx: Transacao, m: Marcha, agora: number) {
-  const [destino] = await tx<Territorio[]>`select id, dono_id, cidade_principal, terreno, x, y from territorios where id = ${m.destino_id}`;
+  const [destino] = await tx<Territorio[]>`
+    select id, dono_id, cidade_principal, terreno, x, y, milicia_local, milicia_local_desde
+      from territorios where id = ${m.destino_id}`;
   const [casa] = await tx<{ x: number; y: number }[]>`select x, y from territorios where id = ${m.origem_id}`;
   const [vistas] = await tx<{ lanceiro: number; arqueiro: number; cavalaria: number }[]>`
     select coalesce(sum(lanceiro), 0)::int as lanceiro, coalesce(sum(arqueiro), 0)::int as arqueiro,
@@ -431,7 +457,7 @@ async function resolverReconhecimento(tx: Transacao, m: Marcha, agora: number) {
     select tipo, pronto_em <= ${new Date(agora)} as pronta from estruturas where territorio_id = ${m.destino_id}`;
   // A milícia da cidade livre também defende: o batedor a conta junto com os lanceiros.
   const [povoado] = await tx<{ milicia: number }[]>`select milicia from povoados where territorio_id = ${m.destino_id}`;
-  // A Guarda Real do herdeiro também defende a cidade dele.
+  // A Guarda Real do herdeiro também defende a cidade dele, e a milícia local, os outros territórios.
   const [guarda] = await tx<{ guarda_real: number }[]>`select guarda_real from cidades where territorio_id = ${m.destino_id}`;
   // Herói parado no território: o batedor descobre nome, especialidade e nível.
   const heroi = await heroiNoTerritorio(tx, m.destino_id);
@@ -441,7 +467,7 @@ async function resolverReconhecimento(tx: Transacao, m: Marcha, agora: number) {
     insert into reconhecimentos (temporada_id, jogador_id, territorio_id, dono_id, terreno, muralha,
                                  lanceiro, arqueiro, cavalaria, estrutura, estrutura_pronta, heroi, observado_em, disponivel_em)
     values (${m.temporada_id}, ${m.jogador_id}, ${destino!.id}, ${destino!.dono_id}, ${destino!.terreno}, ${muralha?.nivel ?? 0},
-            ${vistas!.lanceiro + (destino!.dono_id ? (povoado?.milicia ?? 0) + (guarda?.guarda_real ?? 0) : 0)}, ${vistas!.arqueiro}, ${vistas!.cavalaria},
+            ${vistas!.lanceiro + (destino!.dono_id ? (povoado?.milicia ?? 0) + (guarda?.guarda_real ?? 0) + miliciaLocalDoTerritorio(destino!, agora) : 0)}, ${vistas!.arqueiro}, ${vistas!.cavalaria},
             ${estrutura?.tipo ?? null}, ${estrutura?.pronta ?? false},
             ${heroi ? tx.json({ nome: heroi.nome, especialidade: heroi.especialidade, nivel: heroi.nivel }) : null},
             ${new Date(agora)}, ${new Date(agora + volta)})`;

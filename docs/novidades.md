@@ -4,6 +4,10 @@ Lista das mudanças para mandar aos jogadores. Cada temporada nova ganha uma se�
 
 ## Temporada 6
 
+### Exército e territórios
+
+- **🛡️ Milícia local:** todo território seu fora da cidade principal tem lanceiros que o defendem, sem ocupar população nem comer. Quem conquista começa com **3**, e a milícia ganha mais 1 a cada **6 h** de posse, até **8**. As baixas numa batalha só voltam com o tempo, e quem toma o território recomeça do 3. O painel do território mostra quantos são, e o batedor também os conta. Na temporada 5, 59% dos territórios tomados de jogadores estavam vazios; agora tomar um pede um ataque de verdade.
+
 ### Música (já vale na temporada 5)
 
 - **Música de fundo medieval**, com 13 faixas que trocam com uma transição suave. Começa no primeiro toque na tela, num volume baixo, e pausa quando você sai do jogo.

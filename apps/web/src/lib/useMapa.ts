@@ -35,6 +35,9 @@ export type TerritorioMapa = {
   dono_id: string | null;
   cidade_principal: boolean;
   reservado_para: string | null;
+  /** Milícia local: lanceiros em `milicia_local_desde` (regras: `miliciaLocalAgora`). */
+  milicia_local: number;
+  milicia_local_desde: string | null;
 };
 export type JogadorMapa = {
   id: string;
@@ -302,7 +305,7 @@ async function buscarMapa(): Promise<DadosMapa | null> {
     supabase.from('regioes').select('id, indice, nome, terreno').eq('temporada_id', temporada.id).returns<RegiaoMapa[]>(),
     supabase
       .from('territorios')
-      .select('id, regiao_id, indice, nome, terreno, bonus_recurso, x, y, poligono, dono_id, cidade_principal, reservado_para')
+      .select('id, regiao_id, indice, nome, terreno, bonus_recurso, x, y, poligono, dono_id, cidade_principal, reservado_para, milicia_local, milicia_local_desde')
       .eq('temporada_id', temporada.id)
       .order('indice')
       .returns<TerritorioMapa[]>(),

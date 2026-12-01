@@ -13,6 +13,7 @@ import {
 import { SALA_PRINCIPAL, avancarAteAgora, carregarCidade, grupoEm, salvarCidade } from './cidade.ts';
 import { sql, type Transacao } from './db.ts';
 import { posicionarHeroi } from './herois.ts';
+import { trocarMiliciaLocal } from './milicia.ts';
 
 /**
  * O jogador apareceu na partida (a temporada do site, ou a da Sala principal): grava `visto_em` e, se ele estava
@@ -77,6 +78,7 @@ async function rebelar(tx: Transacao, temporadaId: string, jogadorId: string, ag
   grupo.tropas = exercito();
 
   await tx`update territorios set dono_id = null where id = ${alvo}`;
+  await trocarMiliciaLocal(tx, alvo, false, agora);
   await tx`delete from estruturas where territorio_id = ${alvo}`;
   await tx`delete from estradas where territorio_id = ${alvo}`;
   await tx`update filas_treino set territorio_id = null where territorio_id = ${alvo}`;

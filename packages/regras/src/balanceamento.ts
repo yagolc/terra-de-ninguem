@@ -350,6 +350,18 @@ export const BALANCEAMENTO = {
     heroi: { comida: 0, madeira: 0, ouro: 150 },
   },
 
+  /**
+   * Milícia local (desde a temporada 6): todo território de jogador, menos a cidade principal, tem lanceiros que
+   * defendem fora da população (não comem, não marcham). Começa com `inicial` na conquista e ganha 1 a cada
+   * `horasPorLanceiro` de posse, até `maximo`; perdas numa batalha baixam o número e o relógio recomeça dali.
+   * Some quando o território muda de dono (o novo dono começa do `inicial`). Território vazio não sai de graça.
+   */
+  miliciaLocal: {
+    inicial: 3,
+    maximo: 8,
+    horasPorLanceiro: 6,
+  },
+
   /** Herdeiro do trono: o vencedor da temporada anterior começa protegido, mas vira alvo. */
   herdeiro: {
     /** Lanceiros na cidade dele, fora da população: não comem, não marcham e não voltam se morrerem. */

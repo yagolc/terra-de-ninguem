@@ -1,4 +1,4 @@
-import { BALANCEAMENTO, TIPOS_UNIDADE, estruturaAtiva, totalUnidades } from '@terra/regras';
+import { BALANCEAMENTO, TIPOS_UNIDADE, estruturaAtiva, miliciaLocalAgora, proximoLanceiroDaMilicia, totalUnidades } from '@terra/regras';
 import { COR_NEUTRA, corDoJogador, type DadosMapa } from '../lib/useMapa';
 import { imagemDaEstrutura } from '../lib/arte';
 import { ESTRUTURAS_INFO, RACAS_INFO, RECURSOS_INFO, TERRENOS_INFO, TITULO_HERDEIRO, UNIDADES_INFO, formatarDuracao } from '../lib/textos';
@@ -66,6 +66,9 @@ export default function PainelTerritorio({
   const racaDono = t.dono_id ? dados.racas.get(t.dono_id) : undefined;
   const torre = meu && estruturaAtiva(estrutura, 'torre', agora);
   const vindo = torre ? dados.marchasVistas.filter((m) => m.destinoId === t.id) : [];
+  const miliciaSalva = { base: t.milicia_local, desde: t.milicia_local_desde ? Date.parse(t.milicia_local_desde) : null };
+  const milicia = miliciaLocalAgora(miliciaSalva, agora);
+  const proximoMiliciano = proximoLanceiroDaMilicia(miliciaSalva, agora);
 
   async function enviarBatedor() {
     // Sai do território próprio vizinho mais perto do alvo (ou, sem vizinho, do mais perto pelo acesso militar).
@@ -133,6 +136,20 @@ export default function PainelTerritorio({
           +{estruturaAtiva(estrutura, 'entreposto', agora) ? bonus * BALANCEAMENTO.multiplicadorEntreposto : bonus}% de{' '}
           {RECURSOS_INFO[t.bonus_recurso].nome.toLowerCase()} para o dono
         </dd>
+        {t.dono_id && !t.cidade_principal && (
+          <>
+            <dt className="text-pergaminho-escuro">Milícia</dt>
+            <dd>
+              <Icone de="🛡️" /> {milicia} {milicia === 1 ? 'lanceiro' : 'lanceiros'} da milícia local
+              <span className="block text-xs text-pergaminho-escuro">
+                Defendem junto com as tropas do dono, sem ocupar população.{' '}
+                {proximoMiliciano !== null
+                  ? `Mais um em ${formatarDuracao(proximoMiliciano - agora)} (até ${BALANCEAMENTO.miliciaLocal.maximo}).`
+                  : `No máximo (${BALANCEAMENTO.miliciaLocal.maximo}).`}
+              </span>
+            </dd>
+          </>
+        )}
         {estrutura && (
           <>
             <dt className="text-pergaminho-escuro">Estrutura</dt>

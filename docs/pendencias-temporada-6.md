@@ -5,7 +5,7 @@ temporada 6. Mexem no equilíbrio, por isso não entram no meio de uma temporada
 `docs/novidades.md` (seção da temporada 6) e apague daqui.
 
 Já feito para a temporada 6 (está no código, liga sozinho): todo objetivo exige o Centro da Cidade 10, e o Senhor da
-guerra pede 35 vitórias e o Quartel 10.
+guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042).
 
 ## 1. Soldo em ouro (economia)
 
@@ -34,21 +34,6 @@ custa 11.233 de ouro, e todo objetivo da 6 exige o Centro 10. Sem soldo, são 15
 **Proposta:** com **acesso militar** aceito, mandar tropas para **defender um território do aliado**; elas lutam junto
 com as dele na defesa (somadas em `resolverBatalha`, perdas divididas na proporção) e voltam depois. O 1 contra 2 vira
 2 contra 2, no espírito de "a diplomacia é o jogo".
-
-## 3. Milícia local (território vazio não é de graça)
-
-**Problema (17/11/2026, temporada 5):** dos 56 territórios tomados de jogadores, 33 (59%) não tinham nenhum
-defensor (ataque médio de 13 soldados); 32 dos 44 territórios de jogador fora das cidades estavam vazios. Com uns 6
-territórios e um exército médio de 55, espalhar dá uns 9 por território, menos que um ataque comum (19); concentrar
-deixa o resto de graça. Não há meio-termo.
-
-**Proposta:** todo território de jogador (menos a cidade principal, que já tem muralha) tem uma **milícia local** que
-**não sai da população**: começa com 3 lanceiros e ganha +1 a cada 6 h de posse, até 8 (números em
-`BALANCEAMENTO.miliciaLocal`, pela posse do território). Defende junto com as tropas do dono, como a milícia da
-cidade livre (`povoados.milicia`, migration 0014) e a Guarda Real; as perdas dela baixam o contador, e ela some na
-conquista (o novo dono recomeça do 3). O batedor e `analisarDefesa` contam a milícia. Precisa de coluna nova
-(`territorios.milicia_local`, `posse_desde` do território) e de teste com `geradorComSemente` para os limites de perda.
-Efeito esperado: tomar um território "vazio" pede um ataque de verdade (uns 10 soldados), sem impedir a guerra.
 
 ## 4. Cerco (rede de segurança)
 
