@@ -72,6 +72,7 @@ export default function CriarSala({ meuId, jogadores, onCriada }: Props) {
   const [acesso, setAcesso] = useState<'aberta' | 'convite'>('aberta');
   const [jogadoresMaximo, setJogadoresMaximo] = useState(4);
   const [duracaoDias, setDuracaoDias] = useState(7);
+  const [cerco, setCerco] = useState(true);
   const [semente, setSemente] = useState('');
   const [convidados, setConvidados] = useState<string[]>([]);
   const [previa, setPrevia] = useState<MapaGerado | null>(null);
@@ -101,7 +102,7 @@ export default function CriarSala({ meuId, jogadores, onCriada }: Props) {
     setOcupado('criar');
     setErro(null);
     try {
-      const r = await criarSala({ nome, acesso, jogadoresMaximo, duracaoDias, semente: sementeNumero, convidados });
+      const r = await criarSala({ nome, acesso, jogadoresMaximo, duracaoDias, semente: sementeNumero, convidados, cerco });
       onCriada(r.sala_id);
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível criar a sala.');
@@ -149,6 +150,17 @@ export default function CriarSala({ meuId, jogadores, onCriada }: Props) {
           />
         </label>
       </div>
+
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" checked={cerco} onChange={(e) => setCerco(e.target.checked)} className="mt-1" />
+        <span>
+          <Icone de="⚔️" /> Cerco
+          <span className="block text-xs text-pergaminho-escuro">
+            Quem é atacado por {BALANCEAMENTO.cerco.atacantesMinimos} jogadores em {BALANCEAMENTO.cerco.janelaHoras} h defende com +
+            {Math.round(BALANCEAMENTO.cerco.bonusDefesa * 100)}%. Desligado, dá para bater junto num só sem esse freio.
+          </span>
+        </span>
+      </label>
 
       <fieldset className="space-y-1 text-sm">
         <legend className="text-pergaminho-escuro">Quem entra</legend>

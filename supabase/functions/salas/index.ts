@@ -1,5 +1,6 @@
 // Edge Function `salas`: partidas em paralelo. Só o organizador (tabela `organizadores`) mexe aqui.
-// Corpo: { acao: 'criar_sala', nome, acesso: 'aberta' | 'convite', jogadores_maximo, duracao_dias, semente?, convidados?: string[] }
+// Corpo: { acao: 'criar_sala', nome, acesso: 'aberta' | 'convite', jogadores_maximo, duracao_dias, semente?, convidados?: string[], cerco? }
+//      | { acao: 'configurar_sala', sala_id, cerco } (vale a partir da próxima temporada; serve também para a Sala principal)
 //        (cria a sala e a temporada 1 dela, com mapa novo, numa transação)
 //      | { acao: 'nova_temporada', sala_id, semente? } (próxima temporada de uma sala sem temporada em andamento)
 //      | { acao: 'convidar', sala_id, jogador_id } | { acao: 'desconvidar', sala_id, jogador_id } (salas por convite)
@@ -40,9 +41,9 @@ async function criarTemporada(
   const linhas = linhasDoMapa(mapa, () => crypto.randomUUID());
 
   const [temporada] = await tx<{ id: string; numero: number }[]>`
-    insert into temporadas (sala_id, numero, status, semente, inicio, fim_previsto)
+    insert into temporadas (sala_id, numero, status, semente, inicio, fim_previsto, cerco)
     values (${sala.id}, (select coalesce(max(numero), 0) + 1 from temporadas where sala_id = ${sala.id}), 'ativa', ${mapa.semente},
-            now(), now() + make_interval(days => ${sala.duracao_dias}))
+            now(), now() + make_interval(days => ${sala.duracao_dias}), (select cerco from salas where id = ${sala.id}))
     returning id, numero`;
   const t = temporada!.id;
 
@@ -106,8 +107,8 @@ async function executar(jogadorId: string, corpo: Record<string, unknown>): Prom
       });
       if (!v.ok) throw new ErroDoJogo(MENSAGENS_SALA[v.motivo]);
       const [sala] = await tx<{ id: string; jogadores_maximo: number; duracao_dias: number }[]>`
-        insert into salas (nome, criador_id, acesso, jogadores_maximo, duracao_dias)
-        values (${v.sala.nome}, ${jogadorId}, ${v.sala.acesso}, ${v.sala.jogadoresMaximo}, ${v.sala.duracaoDias})
+        insert into salas (nome, criador_id, acesso, jogadores_maximo, duracao_dias, cerco)
+        values (${v.sala.nome}, ${jogadorId}, ${v.sala.acesso}, ${v.sala.jogadoresMaximo}, ${v.sala.duracaoDias}, ${corpo.cerco !== false})
         returning id, jogadores_maximo, duracao_dias`;
       // Quem cria sempre pode entrar, mesmo numa sala por convite.
       await convidar(tx, sala!.id, [jogadorId, ...(Array.isArray(corpo.convidados) ? corpo.convidados : [])], jogadorId);
@@ -124,6 +125,15 @@ async function executar(jogadorId: string, corpo: Record<string, unknown>): Prom
       if (semente !== null && !sementeValida(semente)) throw new ErroDoJogo(MENSAGENS_SALA.semente_invalida);
       const temporada = await criarTemporada(tx, sala, semente);
       return { ok: true, temporada_id: temporada.id, numero: temporada.numero, semente: temporada.semente };
+    }
+
+    if (corpo.acao === 'configurar_sala') {
+      // Regras opcionais da sala: valem a partir da próxima temporada (a em andamento guarda as dela).
+      if (typeof corpo.cerco !== 'boolean') throw new ErroDoJogo('Configuração inválida.');
+      const [sala] = await tx<{ id: string }[]>`
+        update salas set cerco = ${corpo.cerco} where id::text = ${String(corpo.sala_id ?? '')} and status <> 'arquivada' returning id`;
+      if (!sala) throw new ErroDoJogo('Sala desconhecida.', 404);
+      return { ok: true };
     }
 
     if (corpo.acao === 'convidar' || corpo.acao === 'desconvidar') {

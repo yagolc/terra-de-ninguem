@@ -338,7 +338,8 @@ export default function Regras() {
           <b><Icone de="⚔️" /> Cerco:</b> quem é atacado por {B.cerco.atacantesMinimos} jogadores diferentes em {B.cerco.janelaHoras} h fica{' '}
           <b>sitiado</b> por {B.cerco.duracaoHoras} h, com <b>+{pct(B.cerco.bonusDefesa)} de defesa</b> em todas as batalhas (já na que
           abriu o cerco). Todos veem ⚔️ no mapa. Não impede a guerra; só tira a vantagem de bater junto num só. Quem está segurando o
-          objetivo cumprido não entra em cerco.
+          objetivo cumprido não entra em cerco. O cerco é uma regra opcional: o organizador pode desligá-lo numa sala antes de a
+          temporada começar (a tela Salas mostra "sem cerco").
         </p>
       </Secao>
 

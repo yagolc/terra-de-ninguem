@@ -2,8 +2,15 @@
 import { completaCerco, fimDoCerco, inicioDaJanelaDoCerco } from '../../../packages/regras/src/index.ts';
 import type { Transacao } from './db.ts';
 
-/** Até quando o jogador está sitiado (null: não está, ou já acabou). */
+/** A temporada usa o cerco? É uma regra opcional da sala, fixada quando a temporada começa. */
+async function cercoLigado(tx: Transacao, temporadaId: string): Promise<boolean> {
+  const [t] = await tx<{ cerco: boolean }[]>`select cerco from temporadas where id = ${temporadaId}`;
+  return t?.cerco ?? true;
+}
+
+/** Até quando o jogador está sitiado (null: não está, já acabou ou a temporada não usa cerco). */
 export async function sitiadoAte(tx: Transacao, temporadaId: string, jogadorId: string, agora: number): Promise<number | null> {
+  if (!(await cercoLigado(tx, temporadaId))) return null;
   const [c] = await tx<{ ate: Date }[]>`select ate from cercos where temporada_id = ${temporadaId} and jogador_id = ${jogadorId}`;
   return c && c.ate.getTime() > agora ? c.ate.getTime() : null;
 }
@@ -20,6 +27,7 @@ export async function cercoNaChegada(
   atacanteId: string,
   agora: number,
 ): Promise<number | null> {
+  if (!(await cercoLigado(tx, temporadaId))) return null;
   const [segurando] = await tx`
     select 1 from placar where temporada_id = ${temporadaId} and jogador_id = ${defensorId} and objetivo_desde is not null`;
   if (segurando) return null;

@@ -219,9 +219,10 @@ declare
   t uuid := ${texto(idTemporada)};
 begin
   update public.temporadas set status = 'encerrada' where status = 'ativa' and sala_id = '${SALA_PRINCIPAL}';
-  insert into public.temporadas (id, sala_id, numero, status, semente, inicio, fim_previsto)
+  insert into public.temporadas (id, sala_id, numero, status, semente, inicio, fim_previsto, cerco)
     values (t, '${SALA_PRINCIPAL}', (select coalesce(max(numero), 0) + 1 from public.temporadas where sala_id = '${SALA_PRINCIPAL}'), 'ativa',
-            ${mapa.semente}, now(), now() + interval '${BALANCEAMENTO.temporada.duracaoDias} days');
+            ${mapa.semente}, now(), now() + interval '${BALANCEAMENTO.temporada.duracaoDias} days',
+            (select cerco from public.salas where id = '${SALA_PRINCIPAL}'));
   insert into public.regioes (id, temporada_id, indice, nome, terreno) values
     ${valoresRegioes};
   insert into public.territorios (id, temporada_id, regiao_id, indice, nome, terreno, bonus_recurso, x, y, poligono, reservado_para, vaga_inicial, guarnicao_inicial) values

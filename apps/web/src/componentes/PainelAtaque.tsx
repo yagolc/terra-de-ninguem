@@ -16,6 +16,7 @@ import {
 import { useState } from 'react';
 import { origensQueAlcancam, quemDaPassagem } from '../lib/corredor';
 import { chamarFuncao } from '../lib/funcoes';
+import { temporadaEmAndamento } from '../lib/salas';
 import OpcaoHeroi from './OpcaoHeroi';
 import InfoReconhecimento from './InfoReconhecimento';
 import type { DadosMapa } from '../lib/useMapa';
@@ -172,7 +173,7 @@ export default function PainelAtaque({ dados, alvoId, meuId, agora, onVoltar, on
         </p>
       )}
 
-      {alvo.dono_id && (
+      {alvo.dono_id && (cercoDoAlvo || temporadaEmAndamento()?.cerco !== false) && (
         <p className={`rounded-lg px-3 py-2 text-sm ${cercoDoAlvo ? 'bg-ouro/10 text-ouro-claro' : 'bg-noite/60 text-pergaminho-escuro'}`}>
           <Icone de="⚔️" />{' '}
           {cercoDoAlvo

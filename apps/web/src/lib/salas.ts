@@ -12,6 +12,8 @@ export type TemporadaDaSala = {
   status: 'ativa' | 'encerrada';
   inicio: number;
   fimPrevisto: number | null;
+  /** A temporada usa o cerco (regra opcional da sala, fixada quando ela começou). */
+  cerco: boolean;
 };
 
 export type Sala = {
@@ -22,6 +24,8 @@ export type Sala = {
   jogadoresMaximo: number;
   duracaoDias: number;
   status: 'aberta' | 'arquivada';
+  /** Configuração do cerco para as próximas temporadas da sala. */
+  cerco: boolean;
   /** A temporada em andamento ou, sem ela, a última (null: sala sem temporada). */
   temporada: TemporadaDaSala | null;
   /** Vencedor da última temporada encerrada da sala: o herdeiro do trono caído. */
@@ -84,6 +88,7 @@ type LinhaSala = {
   duracao_dias: number;
   status: 'aberta' | 'arquivada';
   criado_em: string;
+  cerco?: boolean;
 };
 type LinhaTemporada = {
   id: string;
@@ -93,6 +98,7 @@ type LinhaTemporada = {
   inicio: string;
   fim_previsto: string | null;
   vencedor_id: string | null;
+  cerco?: boolean;
 };
 
 const converter = (t: LinhaTemporada): TemporadaDaSala => ({
@@ -101,6 +107,7 @@ const converter = (t: LinhaTemporada): TemporadaDaSala => ({
   status: t.status === 'ativa' ? 'ativa' : 'encerrada',
   inicio: Date.parse(t.inicio),
   fimPrevisto: t.fim_previsto ? Date.parse(t.fim_previsto) : null,
+  cerco: t.cerco !== false,
 });
 
 /** Todas as salas (a principal primeiro, as arquivadas fora), com a temporada de cada uma e a situação do jogador. */
@@ -109,13 +116,13 @@ export async function buscarSalas(meuId: string): Promise<Sala[]> {
   const [salas, temporadas, cidades, membros] = await Promise.all([
     supabase
       .from('salas')
-      .select('id, nome, principal, acesso, jogadores_maximo, duracao_dias, status, criado_em')
+      .select('id, nome, principal, acesso, jogadores_maximo, duracao_dias, status, criado_em, cerco')
       .neq('status', 'arquivada')
       .order('criado_em')
       .returns<LinhaSala[]>(),
     supabase
       .from('temporadas')
-      .select('id, sala_id, numero, status, inicio, fim_previsto, vencedor_id')
+      .select('id, sala_id, numero, status, inicio, fim_previsto, vencedor_id, cerco')
       .order('numero', { ascending: false })
       .returns<LinhaTemporada[]>(),
     // O RLS devolve só as cidades do próprio jogador.
@@ -149,6 +156,7 @@ export async function buscarSalas(meuId: string): Promise<Sala[]> {
       jogadoresMaximo: s.jogadores_maximo,
       duracaoDias: s.duracao_dias,
       status: s.status,
+      cerco: s.cerco !== false,
       temporada: linha ? converter(linha) : null,
       herdeiroId: anterior?.vencedor_id ?? null,
       jogadores: linha?.status === 'ativa' ? (jogadoresPorTemporada.get(linha.id) ?? 0) : 0,
@@ -182,6 +190,7 @@ async function salaPrincipalSemSalas(meuId: string): Promise<Sala[]> {
       jogadoresMaximo: 8,
       duracaoDias: 21,
       status: 'aberta',
+      cerco: true,
       temporada: linha ? converter(linha) : null,
       herdeiroId: anterior?.vencedor_id ?? null,
       jogadores: 0,
@@ -208,6 +217,7 @@ export type NovaSala = {
   duracaoDias: number;
   semente: number | null;
   convidados: string[];
+  cerco: boolean;
 };
 
 export function criarSala(s: NovaSala) {
@@ -219,7 +229,13 @@ export function criarSala(s: NovaSala) {
     duracao_dias: s.duracaoDias,
     semente: s.semente,
     convidados: s.convidados,
+    cerco: s.cerco,
   });
+}
+
+/** Regras opcionais da sala (o cerco), para as próximas temporadas dela. */
+export function configurarSala(salaId: string, cerco: boolean) {
+  return chamarFuncao('salas', { acao: 'configurar_sala', sala_id: salaId, cerco });
 }
 
 export function novaTemporadaDaSala(salaId: string, semente: number | null) {

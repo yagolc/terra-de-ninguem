@@ -1,9 +1,10 @@
 import { BALANCEAMENTO } from '@terra/regras';
 import { useEffect, useState } from 'react';
 import Botao from '../componentes/Botao';
+import Icone from '../componentes/Icone';
 import CriarSala from '../componentes/CriarSala';
 import JanelaConfirmacao from '../componentes/JanelaConfirmacao';
-import { arquivarSala, mudarConvite, novaTemporadaDaSala, partidasEmAndamento, type Sala } from '../lib/salas';
+import { arquivarSala, configurarSala, mudarConvite, novaTemporadaDaSala, partidasEmAndamento, type Sala } from '../lib/salas';
 import { supabase } from '../lib/supabase';
 
 type Props = {
@@ -95,6 +96,7 @@ export default function Salas({ meuId, salas, salaAberta, organizador, onAbrir, 
                     {t?.status === 'encerrada' && ' · encerrada'}
                     {t?.status === 'ativa' && ` · ${sala.jogadores} de ${sala.jogadoresMaximo} jogadores`}
                     {sala.acesso === 'convite' && ' · só convidados'}
+                    {t?.status === 'ativa' && !t.cerco && ' · sem cerco'}
                     {sala.minhaCidade && t?.status === 'ativa' && ' · você joga aqui'}
                   </p>
                 </div>
@@ -107,6 +109,26 @@ export default function Salas({ meuId, salas, salaAberta, organizador, onAbrir, 
                 )}
               </div>
               {aviso && <p className="text-sm text-pergaminho-escuro">{aviso}</p>}
+
+              {organizador && (
+                <label className="flex items-start gap-2 border-t border-couro/60 pt-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={sala.cerco}
+                    disabled={ocupado !== null}
+                    onChange={() => void executar(`cerco-${sala.id}`, () => configurarSala(sala.id, !sala.cerco))}
+                    className="mt-1"
+                  />
+                  <span>
+                    <Icone de="⚔️" /> Cerco nas próximas temporadas
+                    <span className="block text-xs text-pergaminho-escuro">
+                      {t?.status === 'ativa'
+                        ? `A temporada ${t.numero} está ${t.cerco ? 'com' : 'sem'} cerco; mudar aqui vale a partir da próxima.`
+                        : 'Vale para a próxima temporada desta sala.'}
+                    </span>
+                  </span>
+                </label>
+              )}
 
               {organizador && !sala.principal && (
                 <div className="space-y-2 border-t border-couro/60 pt-2 text-sm">
