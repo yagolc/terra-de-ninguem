@@ -360,7 +360,7 @@ export default function Regras() {
           A carta também pode propor <b>acesso militar</b>, com as mesmas horas e o mesmo prazo para responder. Aceito, as tropas de
           cada um atravessam as terras do outro: para mover tropas entre seus territórios e para atacar ou mandar batedor a um
           território que faz fronteira com as terras dele, mesmo longe das suas. A marcha leva o tempo da distância toda. As tropas
-          não param lá nem ajudam a defender, e o corredor nunca serve para atacar o próprio dono das terras. Marchas que já saíram
+          de passagem não param lá (para defender, use o reforço, abaixo), e o corredor nunca serve para atacar o próprio dono das terras. Marchas que já saíram
           seguem mesmo se o acesso acabar. Também é secreto e não se rompe, e não impede ataques entre os dois: para isso, combine
           também um pacto de não agressão.
         </p>
