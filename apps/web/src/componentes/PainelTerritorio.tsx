@@ -58,6 +58,8 @@ export default function PainelTerritorio({
   const alcancavel = alcancam.length > 0;
   const podeAtacar = !meu && origensPossiveis(dados, t.id, meuId, agora).length > 0;
   const fimEscudo = t.dono_id ? dados.escudos.get(t.dono_id) : undefined;
+  const fimCerco = t.dono_id ? dados.cercos.get(t.dono_id) : undefined;
+  const cerco = fimCerco && fimCerco > agora ? fimCerco : null;
   const escudo = fimEscudo && fimEscudo > agora ? fimEscudo : null;
   const reconhecimento = dados.reconhecimentos.get(t.id);
   const batedorACaminho = dados.marchas.some((m) => m.tipo === 'reconhecimento' && m.destinoId === t.id);
@@ -115,6 +117,11 @@ export default function PainelTerritorio({
               </span>
             )}
             {dono && dono.id === dados.herdeiroId && <span className="block text-xs text-ouro-claro"><Icone de="👑" /> {TITULO_HERDEIRO}</span>}
+            {cerco && (
+              <span className="block text-xs text-ouro-claro">
+                <Icone de="⚔️" /> Sitiado: +{Math.round(BALANCEAMENTO.cerco.bonusDefesa * 100)}% de defesa por mais {formatarDuracao(cerco - agora)}
+              </span>
+            )}
           </span>
         </dd>
         {(t.cidade_principal || reservadoPara) && (

@@ -8,6 +8,7 @@
 import {
   BALANCEAMENTO,
   bonusDefesaRaca,
+  bonusDoCerco,
   bonusHeroi,
   bonusSeDisponivel,
   calcularSaque,
@@ -46,6 +47,7 @@ import { avancarAteAgora, carregarCidade, grupoEm, salvarCidade, type CidadeAvan
 import { sql, type Transacao } from '../_compartilhado/db.ts';
 import { heroiNoRelatorio, heroiNoTerritorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
 import { atualizarPlacar } from '../_compartilhado/objetivos.ts';
+import { cercoNaChegada } from '../_compartilhado/cerco.ts';
 import { gravarMilicias, miliciaLocalDoTerritorio, trocarMiliciaLocal } from '../_compartilhado/milicia.ts';
 import { moverPetNoSaque } from '../_compartilhado/pets.ts';
 import { fimDoPacto } from '../_compartilhado/pombos.ts';
@@ -242,6 +244,9 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
          where territorio_id = ${destino.id} and tipo = 'palicada' and pronto_em <= ${new Date(agora)}`
     : [];
   const palicada = !!comPalicada;
+  // Cerco: atacado por outro jogador há pouco, o defensor fica sitiado (defesa a mais), já nesta batalha.
+  const sitiado = defensor ? await cercoNaChegada(tx, m.temporada_id, defensor.carregada.jogadorId, m.jogador_id, agora) : null;
+  const bonusCerco = bonusDoCerco(sitiado, agora);
 
   const batalha = resolverBatalha({
     atacante: atacanteDaMarcha,
@@ -251,7 +256,10 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
     palicada,
     cidadeLivre,
     bonusAtaque,
-    bonusDefesa: bonusSeDisponivel(heroiDefensor, 'castelao', agora) + (defensor ? bonusDefesaRaca(defensor.carregada.raca, destino.terreno) : 0),
+    bonusDefesa:
+      bonusSeDisponivel(heroiDefensor, 'castelao', agora) +
+      (defensor ? bonusDefesaRaca(defensor.carregada.raca, destino.terreno) : 0) +
+      bonusCerco,
     sorte: sortearSorte(geradorComSemente(sementeDeTexto(m.id))),
     alvoCidadePrincipal: destino.cidade_principal,
   });
@@ -420,6 +428,7 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
               racaDefensor: defensor?.carregada.raca ?? null,
               guardaReal,
               miliciaLocal: milicias.local,
+              cerco: bonusCerco > 0,
               heroiDefensor: heroiDefensor ? heroiNoRelatorio(heroiDefensor, atacanteVenceu) : null,
               forcaAtaque: batalha.forcaAtaque,
               forcaDefesa: batalha.forcaDefesa,

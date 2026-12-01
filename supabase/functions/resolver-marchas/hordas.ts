@@ -2,6 +2,7 @@
 // resolve as hordas que chegaram e solta a próxima quando é a hora. Cada passo numa transação própria.
 import {
   bonusDefesaRaca,
+  bonusDoCerco,
   bonusSeDisponivel,
   calcularSaque,
   chegadaDaHorda,
@@ -32,6 +33,7 @@ import {
 import { avancarAteAgora, carregarCidade, grupoEm, salvarCidade } from '../_compartilhado/cidade.ts';
 import { sql, type Transacao } from '../_compartilhado/db.ts';
 import { posicionarHeroi } from '../_compartilhado/herois.ts';
+import { sitiadoAte } from '../_compartilhado/cerco.ts';
 import { gravarMilicias, miliciaLocalDoTerritorio, trocarMiliciaLocal } from '../_compartilhado/milicia.ts';
 
 type Horda = {
@@ -139,6 +141,8 @@ export async function resolverHorda(id: string): Promise<boolean> {
     const [comPalicada] = await tx`
       select 1 from estruturas where territorio_id = ${destino.id} and tipo = 'palicada' and pronto_em <= ${new Date(agora)}`;
 
+    // Quem está sitiado por jogadores também defende melhor contra a horda (a horda não abre cerco).
+    const bonusCerco = bonusDoCerco(await sitiadoAte(tx, h.temporada_id, destino.dono_id, agora), agora);
     const batalha = resolverBatalha({
       atacante: horda,
       defensor: somarExercitos(grupo.tropas, miliciaDefendendo),
@@ -146,7 +150,7 @@ export async function resolverHorda(id: string): Promise<boolean> {
       nivelMuralha: destino.cidade_principal ? defensor.estado.predios.muralha : 0,
       palicada: !!comPalicada,
       cidadeLivre,
-      bonusDefesa: bonusSeDisponivel(heroiDefensor, 'castelao', agora) + bonusDefesaRaca(defensor.carregada.raca, destino.terreno),
+      bonusDefesa: bonusSeDisponivel(heroiDefensor, 'castelao', agora) + bonusDefesaRaca(defensor.carregada.raca, destino.terreno) + bonusCerco,
       sorte: sortearSorte(geradorComSemente(sementeDeTexto(h.id))),
       alvoCidadePrincipal: destino.cidade_principal,
     });

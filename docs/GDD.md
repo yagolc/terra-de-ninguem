@@ -139,6 +139,7 @@ Ataques podem chegar sem aviso a qualquer hora. Três proteções evitam que alg
 **Proteções**
 
 - **Ninguém perde tudo:** o saque leva no máximo 30% do estoque desprotegido, e o armazém guarda uma parte fora do alcance.
+- **Cerco** (desde a temporada 6): quem é atacado por 2 jogadores diferentes em 12 h fica sitiado por 12 h, com +20% de defesa em todas as batalhas (já na que abre o cerco), à vista de todos no mapa (⚔️). Quem segura o objetivo cumprido não entra em cerco. Motivo: na temporada 5, um contra dois era quase impossível.
 - **Escudo pós-derrota:** quem perde um território ou tem a cidade principal saqueada fica 8 h sem poder ser atacado. Desde a temporada 5 (no meio dela), vila saqueada e conquista vencida sem a folga para tomar o território não dão escudo: o defensor não perdeu nada que justifique, e o atacante pode tentar de novo.
 - **Reforço que chega tarde (desde a temporada 4):** se o território de destino de um movimento é tomado enquanto as tropas andam, elas lutam ao chegar para retomá-lo, como numa conquista. Não quebra o escudo de quem mandou, porque ele não escolheu atacar. Antes, elas iam direto para a cidade, sem aviso.
 - **Proteção de iniciante:** nas primeiras 48 horas da temporada, ninguém ataca jogadores.

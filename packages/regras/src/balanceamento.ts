@@ -380,6 +380,19 @@ export const BALANCEAMENTO = {
     horasPorLanceiro: 6,
   },
 
+  /**
+   * Cerco (desde a temporada 6): quem é atacado por `atacantesMinimos` jogadores diferentes em `janelaHoras` fica
+   * sitiado por `duracaoHoras` (contadas do último ataque que completou o cerco), com `bonusDefesa` a mais em todas as
+   * defesas, à vista de todos no mapa. Não impede a guerra; só tira a vantagem de bater junto num só. Quem está
+   * segurando o objetivo cumprido não entra em cerco (como não ganha escudo).
+   */
+  cerco: {
+    atacantesMinimos: 2,
+    janelaHoras: 12,
+    duracaoHoras: 12,
+    bonusDefesa: 0.2,
+  },
+
   /** Herdeiro do trono: o vencedor da temporada anterior começa protegido, mas vira alvo. */
   herdeiro: {
     /** Lanceiros na cidade dele, fora da população: não comem, não marcham e não voltam se morrerem. */

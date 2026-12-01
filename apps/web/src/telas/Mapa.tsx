@@ -190,6 +190,11 @@ export default function Mapa({ sessao }: { sessao: Session }) {
                 {dados.ausentes.has(j.id) && (
                   <span title="Ausente: dias sem abrir o jogo. Os territórios dele se rebelam aos poucos"><Icone de="💤" /></span>
                 )}
+                {(dados.cercos.get(j.id) ?? 0) > Date.now() && (
+                  <span title="Sitiado: atacado por vários jogadores em pouco tempo, defende melhor por algumas horas" className="text-ouro">
+                    <Icone de="⚔️" />
+                  </span>
+                )}
               </li>
             ))}
             <li className="flex items-center gap-1.5 text-pergaminho-escuro">

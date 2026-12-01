@@ -14,7 +14,7 @@ const tabela = fs.readFileSync(path.join(web, 'src/lib/icones.ts'), 'utf8');
 const nomeDo = new Map([...tabela.matchAll(/^\s*'([^']+)':\s*(Gi\w+),/gmu)].map((m) => [m[1], m[2]]));
 
 // Emojis que o mapa desenha (sem o seletor de variação).
-const DO_MAPA = ['🏰', '👑', '☠', '💤', '🌲', '⛰', '🗼', '🪵', '🏪', '⛺', '❓', '🎖', '⚖', '🏘', '🔒', '🐺', '🐦‍⬛', '🐈', '🐻', '🦅', '🐉'];
+const DO_MAPA = ['🏰', '👑', '☠', '💤', '⚔', '🌲', '⛰', '🗼', '🪵', '🏪', '⛺', '❓', '🎖', '⚖', '🏘', '🔒', '🐺', '🐦‍⬛', '🐈', '🐻', '🦅', '🐉'];
 
 const saida = {};
 for (const emoji of DO_MAPA) {

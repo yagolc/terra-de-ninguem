@@ -82,6 +82,8 @@ export default function PainelAtaque({ dados, alvoId, meuId, agora, onVoltar, on
   // Estrutura secreta que o batedor ainda não viu (ou que apareceu depois que ele passou).
   const estruturaDesconhecida = !!dados.estruturas.get(alvoId) && !dados.reconhecimentos.get(alvoId)?.estrutura;
   const fimMeuEscudo = dados.escudos.get(meuId);
+  const fimCercoAlvo = alvo.dono_id ? dados.cercos.get(alvo.dono_id) : undefined;
+  const cercoDoAlvo = fimCercoAlvo && fimCercoAlvo > agora ? fimCercoAlvo : null;
   const meuEscudo = fimMeuEscudo !== undefined && fimMeuEscudo > agora ? fimMeuEscudo : null;
   // Saque e conquista têm as mesmas regras, menos a cidade principal (só saque): a de saque vale para os dois botões.
   const verificacao = verificarAtaque({
@@ -167,6 +169,15 @@ export default function PainelAtaque({ dados, alvoId, meuId, agora, onVoltar, on
         <p className="rounded-lg bg-noite/60 px-3 py-2 text-sm">
           <Icone de="❓" /> Este território tem uma estrutura que você não conhece. Se for uma paliçada, a defesa ganha +
           {Math.round(BALANCEAMENTO.bonusPalicada * 100)}%. Mande um batedor para descobrir.
+        </p>
+      )}
+
+      {alvo.dono_id && (
+        <p className={`rounded-lg px-3 py-2 text-sm ${cercoDoAlvo ? 'bg-ouro/10 text-ouro-claro' : 'bg-noite/60 text-pergaminho-escuro'}`}>
+          <Icone de="⚔️" />{' '}
+          {cercoDoAlvo
+            ? `${dono?.nome ?? 'O dono'} está sitiado: +${Math.round(BALANCEAMENTO.cerco.bonusDefesa * 100)}% de defesa por mais ${formatarDuracao(cercoDoAlvo - agora)}.`
+            : `Se outro jogador atacou ${dono?.nome ?? 'o dono'} nas últimas ${BALANCEAMENTO.cerco.janelaHoras} h, seu ataque abre um cerco: ele defende com +${Math.round(BALANCEAMENTO.cerco.bonusDefesa * 100)}% já nesta batalha.`}
         </p>
       )}
 

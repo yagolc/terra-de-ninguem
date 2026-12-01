@@ -363,6 +363,11 @@ export class CenaMapa extends Phaser.Scene {
       if (dono && this.opcoes.dados.ausentes.has(dono.id)) {
         this.desenharIcone(x + 30, y - 30, '💤', 18);
       }
+      // ⚔️ à direita, embaixo, de quem está sitiado: atacado por vários jogadores, defende melhor por um tempo.
+      const fimCerco = dono ? this.opcoes.dados.cercos.get(dono.id) : undefined;
+      if (fimCerco && fimCerco > Date.now()) {
+        this.desenharIcone(x + 30, y - 8, '⚔️', 18, COR_ICONE.ouro);
+      }
       // Coroa sobre a bandeira do herdeiro do trono caído (vencedor da temporada anterior).
       if (dono && dono.id === this.opcoes.dados.herdeiroId) {
         this.desenharIcone(destaque ? x - 20 : x - 15, destaque ? y - 52 : y - 42, '👑', 20, COR_ICONE.ouro);

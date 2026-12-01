@@ -34,6 +34,8 @@ export type DadosBatalha = {
   guardaReal?: number;
   /** Lanceiros da milícia local que defendiam (desde a temporada 6). */
   miliciaLocal?: number;
+  /** O defensor estava sitiado (defesa a mais; desde a temporada 6). */
+  cerco?: boolean;
   forcaAtaque: number;
   forcaDefesa: number;
   margem: number | null;

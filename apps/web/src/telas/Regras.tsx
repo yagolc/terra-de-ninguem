@@ -332,6 +332,12 @@ export default function Regras() {
           ser atacado (vila saqueada ou defesa perdida sem perder o território não dão escudo). Mas{' '}
           <b>atacar quebra o seu próprio escudo</b>, até um ataque contra bárbaros. O escudo é conferido quando a marcha sai.
         </p>
+        <p>
+          <b><Icone de="⚔️" /> Cerco:</b> quem é atacado por {B.cerco.atacantesMinimos} jogadores diferentes em {B.cerco.janelaHoras} h fica{' '}
+          <b>sitiado</b> por {B.cerco.duracaoHoras} h, com <b>+{pct(B.cerco.bonusDefesa)} de defesa</b> em todas as batalhas (já na que
+          abriu o cerco). Todos veem ⚔️ no mapa. Não impede a guerra; só tira a vantagem de bater junto num só. Quem está segurando o
+          objetivo cumprido não entra em cerco.
+        </p>
       </Secao>
 
       <Secao icone="🕊️" titulo="Pombos e pactos">

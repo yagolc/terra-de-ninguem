@@ -161,6 +161,8 @@ export type DadosMapa = {
   destaques: Set<string>;
   /** Jogadores 💤 ausentes (dias sem abrir o jogo): os territórios deles se rebelam aos poucos. */
   ausentes: Set<string>;
+  /** Jogadores ⚔️ sitiados (atacados por vários jogadores em pouco tempo) e até quando: defendem melhor. */
+  cercos: Map<string, number>;
   /** Pets da temporada: em que cidade está cada um (`mantidoPor`). */
   pets: PetDaTemporada[];
   /** Arautos no ar (anúncios públicos da loja), o mais novo primeiro. */
@@ -301,6 +303,7 @@ async function buscarMapa(): Promise<DadosMapa | null> {
     arautos,
     pets,
     ausentes,
+    cercos,
   ] = await Promise.all([
     supabase.from('regioes').select('id, indice, nome, terreno').eq('temporada_id', temporada.id).returns<RegiaoMapa[]>(),
     supabase
@@ -405,6 +408,13 @@ async function buscarMapa(): Promise<DadosMapa | null> {
     buscarPets(temporada.id),
     // Quem está 💤 ausente (público; não diz quando cada um foi visto).
     supabase.rpc('ausentes_na_temporada', { p_temporada: temporada.id }),
+    // Quem está ⚔️ sitiado agora (público).
+    supabase
+      .from('cercos')
+      .select('jogador_id, ate')
+      .eq('temporada_id', temporada.id)
+      .gt('ate', new Date().toISOString())
+      .returns<{ jogador_id: string; ate: string }[]>(),
   ]);
   if (
     !regioes.data ||
@@ -503,6 +513,7 @@ async function buscarMapa(): Promise<DadosMapa | null> {
     arautos: (arautos.data ?? []).map((a) => ({ id: a.id, jogadorId: a.jogador_id, texto: a.texto, ate: Date.parse(a.ate) })),
     destaques: new Set(((destaques.data ?? []) as { jogador_id: string }[]).map((d) => d.jogador_id)),
     ausentes: new Set(((ausentes.data ?? []) as { jogador_id: string }[]).map((a) => a.jogador_id)),
+    cercos: new Map((cercos.data ?? []).map((c) => [c.jogador_id, Date.parse(c.ate)])),
     acessosMilitares: (acessos.data ?? []).map((a) => ({
       jogadores: [a.remetente_id, a.destinatario_id] as const,
       ate: Date.parse(a.pacto_ate),
