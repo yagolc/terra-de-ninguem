@@ -1,14 +1,19 @@
 import {
   BALANCEAMENTO,
+  MENSAGENS_REDISTRIBUIR,
   MENSAGENS_TREINO_HEROI,
   TIPOS_ESPECIALIDADE,
+  atributoPrincipal,
   bonusHeroi,
   custoTreinoHeroi,
+  experienciaParaSubir,
   heroiEmTreino,
   heroiFerido,
   nomeHeroiValido,
-  recursosQueFaltam,
+  pontosLivres,
   tempoTreinoHeroiMs,
+  temRecursos,
+  verificarRedistribuicao,
   verificarTreinoHeroi,
   type EstadoCidade,
   type Especialidade,
@@ -16,32 +21,36 @@ import {
 } from '@terra/regras';
 import { useState } from 'react';
 import { imagemDoHeroi } from '../lib/arte';
-import { ESPECIALIDADES_INFO, RECURSOS_INFO, formatarDuracao, formatarNumero } from '../lib/textos';
+import { ESPECIALIDADES_INFO, formatarDuracao, listarRecursos } from '../lib/textos';
 import Ilustracao from './Ilustracao';
 import Icone from './Icone';
 
 type Props = {
   heroi: Heroi | null;
   cidade: EstadoCidade;
-  /** Território da cidade principal (onde o herói treina). */
+  /** Território da cidade principal. */
   cidadeTerritorioId: string | null;
   /** Nome de cada território do jogador, para dizer onde o herói está. */
   nomeDoTerritorio: (id: string) => string | null;
   habitantesLivres: number;
   agora: number;
   ocupado: boolean;
-  onRecrutar: (nome: string, especialidade: Especialidade) => void;
+  onRecrutar: (nome: string) => void;
   onTreinar: () => void;
+  onPonto: (atributo: Especialidade) => void;
+  onRedistribuir: () => void;
 };
 
 const H = BALANCEAMENTO.herois;
 const pct = (fracao: number) => `+${Math.round(fracao * 100)}%`;
 
-/** Herói do jogador: recrutar (nome e especialidade) ou ver nível, onde está e treinar. */
+/** Herói do jogador: recrutar (só o nome) ou ver nível, experiência, pontos, onde está, treinar e trocar pontos. */
 export default function PainelHeroi(props: Props) {
   return (
     <section className="rounded-xl border border-couro bg-carvao/90 p-4">
-      <h2 className="mb-3 font-titulo text-lg text-ouro"><Icone de="🎖️" /> Herói</h2>
+      <h2 className="mb-3 font-titulo text-lg text-ouro">
+        <Icone de="🎖️" /> Herói
+      </h2>
       {props.heroi ? <Status {...props} heroi={props.heroi} /> : <Recrutar {...props} />}
     </section>
   );
@@ -49,18 +58,22 @@ export default function PainelHeroi(props: Props) {
 
 function Recrutar({ cidade, habitantesLivres, ocupado, onRecrutar }: Props) {
   const [nome, setNome] = useState('');
-  const [especialidade, setEspecialidade] = useState<Especialidade | null>(null);
   if (cidade.predios.quartel < H.nivelQuartelMinimo) {
     return <p className="text-sm text-pergaminho-escuro">Construa o Quartel para recrutar um herói.</p>;
   }
-  const falta = Math.max(0, H.custoRecrutar.ouro - cidade.recursos.ouro);
-  const pronto = nomeHeroiValido(nome) && especialidade && falta === 0 && habitantesLivres >= 1;
+  const temCusto = temRecursos(cidade.recursos, H.custoRecrutar);
+  const pronto = nomeHeroiValido(nome) && temCusto && habitantesLivres >= 1;
+  const retrato = imagemDoHeroi(null);
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-pergaminho-escuro">
-        Um por temporada. O bônus cresce a cada nível (até o nível {H.nivelMaximo}), ele nunca morre e ocupa 1 de população. A
-        especialidade não muda depois.
-      </p>
+      <div className="flex items-center gap-3">
+        {retrato && <Ilustracao src={retrato} className="size-16 shrink-0" />}
+        <p className="text-pergaminho-escuro">
+          Um por temporada. Ele começa sem bônus: cada nível acima do 1 dá um <b>ponto</b> para ataque, defesa, velocidade, carga ou
+          administração (até {H.pontosMaximosPorAtributo} em cada). Sobe de nível treinando ou com <b>experiência</b> de batalha. Nunca
+          morre e ocupa 1 de população.
+        </p>
+      </div>
       <input
         value={nome}
         onChange={(e) => setNome(e.target.value)}
@@ -68,42 +81,30 @@ function Recrutar({ cidade, habitantesLivres, ocupado, onRecrutar }: Props) {
         placeholder="Nome do herói"
         className="w-full rounded-lg border border-couro bg-noite px-3 py-2 text-pergaminho placeholder:text-pergaminho-escuro/60 focus:border-ouro focus:outline-none"
       />
-      <div className="grid gap-2" role="radiogroup" aria-label="Especialidade">
-        {TIPOS_ESPECIALIDADE.map((e) => (
-          <button
-            key={e}
-            role="radio"
-            aria-checked={especialidade === e}
-            onClick={() => setEspecialidade(e)}
-            className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-left ${especialidade === e ? 'border-ouro bg-ouro/10' : 'border-couro hover:border-ouro/50'}`}
-          >
-            {imagemDoHeroi(e) && <Ilustracao src={imagemDoHeroi(e)!} className="size-14 shrink-0" />}
-            <span>
-              <span className="font-semibold">
-                <Icone de={ESPECIALIDADES_INFO[e].icone} /> {ESPECIALIDADES_INFO[e].nome}
-              </span>
-              <span className="block text-xs text-pergaminho-escuro">
-                {ESPECIALIDADES_INFO[e].descricao} +{pct(bonusHeroi(1, e))} por nível (até {pct(bonusHeroi(H.nivelMaximo, e))}).
-              </span>
-            </span>
-          </button>
-        ))}
-      </div>
-      {falta > 0 && <p className="text-xs text-red-300">Faltam {formatarNumero(falta)} <Icone de={RECURSOS_INFO.ouro.icone} />.</p>}
+      {!temCusto && <p className="text-xs text-red-300">Recursos insuficientes: {listarRecursos(H.custoRecrutar)}.</p>}
       {habitantesLivres < 1 && <p className="text-xs text-red-300">Falta um habitante livre para virar herói.</p>}
       <button
-        onClick={() => especialidade && onRecrutar(nome.trim(), especialidade)}
+        onClick={() => onRecrutar(nome.trim())}
         disabled={!pronto || ocupado}
         className="w-full rounded-lg bg-ouro px-3 py-2 font-semibold text-noite hover:bg-ouro-claro disabled:cursor-not-allowed disabled:bg-couro disabled:text-pergaminho-escuro"
       >
-        Recrutar · {formatarNumero(H.custoRecrutar.ouro)} <Icone de={RECURSOS_INFO.ouro.icone} />
+        Recrutar · {listarRecursos(H.custoRecrutar)}
       </button>
     </div>
   );
 }
 
-function Status({ heroi, cidade, cidadeTerritorioId, nomeDoTerritorio, agora, ocupado, onTreinar }: Props & { heroi: Heroi }) {
-  const info = ESPECIALIDADES_INFO[heroi.especialidade];
+function Status({
+  heroi,
+  cidade,
+  cidadeTerritorioId,
+  nomeDoTerritorio,
+  agora,
+  ocupado,
+  onTreinar,
+  onPonto,
+  onRedistribuir,
+}: Props & { heroi: Heroi }) {
   const emTreino = heroiEmTreino(heroi, agora);
   const ferido = heroiFerido(heroi, agora);
   const onde =
@@ -115,27 +116,77 @@ function Status({ heroi, cidade, cidadeTerritorioId, nomeDoTerritorio, agora, oc
   const maximo = heroi.nivel >= H.nivelMaximo;
   const v = verificarTreinoHeroi({ heroi, recursos: cidade.recursos, agora });
   const custo = custoTreinoHeroi(heroi.nivel + 1);
-  const faltaOuro = recursosQueFaltam(cidade.recursos, custo).ouro;
-  const retrato = imagemDoHeroi(heroi.especialidade);
+  const livres = pontosLivres(heroi);
+  const redistribuir = verificarRedistribuicao({ heroi, recursos: cidade.recursos, agora });
+  const retrato = imagemDoHeroi(atributoPrincipal(heroi));
+  const precisa = experienciaParaSubir(heroi.nivel);
 
   return (
     <div className="space-y-2 text-sm">
       <div className="flex items-center gap-3">
         {retrato && <Ilustracao src={retrato} className={`size-24 shrink-0 ${ferido ? 'grayscale' : ''}`} />}
-        <div className="space-y-1">
+        <div className="min-w-0 flex-1 space-y-1">
           <p>
-            <span className="font-semibold">{heroi.nome}</span> · <Icone de={info.icone} /> {info.nome} · nível {heroi.nivel}/{H.nivelMaximo}
+            <span className="font-semibold">{heroi.nome}</span> · nível {heroi.nivel}/{H.nivelMaximo}
           </p>
-          <p className="text-pergaminho-escuro">
-            {pct(bonusHeroi(heroi.nivel, heroi.especialidade))}: {info.descricao}
+          {!maximo && (
+            <div title={`Experiência de batalha: ${heroi.experiencia} de ${precisa} para o nível ${heroi.nivel + 1}`}>
+              <div className="h-1.5 overflow-hidden rounded-full bg-noite">
+                <div className="h-full bg-ouro" style={{ width: `${Math.min(100, (heroi.experiencia / precisa) * 100)}%` }} />
+              </div>
+              <p className="mt-0.5 text-[11px] text-pergaminho-escuro">
+                Experiência {heroi.experiencia}/{precisa}: 1 por inimigo abatido, +{H.experiencia.porVitoriaJogador} vencendo um jogador
+              </p>
+            </div>
+          )}
+          <p>
+            <Icone de="📍" /> {onde}
+            {emTreino && <span className="text-ouro-claro"> · treinando, pronto em {formatarDuracao(heroi.treinoProntoEm! - agora)}</span>}
+            {ferido && <span className="text-red-300"> · ferido, recupera em {formatarDuracao(heroi.feridoAte! - agora)}</span>}
           </p>
         </div>
       </div>
-      <p>
-        <Icone de="📍" /> {onde}
-        {emTreino && <span className="text-ouro-claro"> · treinando, pronto em {formatarDuracao(heroi.treinoProntoEm! - agora)}</span>}
-        {ferido && <span className="text-red-300"> · ferido, recupera em {formatarDuracao(heroi.feridoAte! - agora)}</span>}
-      </p>
+
+      <div className="space-y-1 rounded-lg bg-noite/60 p-2">
+        <p className="text-xs text-pergaminho-escuro">
+          {livres > 0 ? (
+            <span className="text-ouro-claro">
+              {livres} {livres === 1 ? 'ponto livre' : 'pontos livres'}: escolha onde gastar.
+            </span>
+          ) : (
+            'Cada nível novo dá um ponto.'
+          )}
+        </p>
+        <ul className="space-y-1">
+          {TIPOS_ESPECIALIDADE.map((e) => {
+            const pontos = heroi.pontos[e];
+            const cheio = pontos >= H.pontosMaximosPorAtributo;
+            return (
+              <li key={e} className="flex items-center gap-2 text-xs">
+                <span className="w-28 shrink-0">
+                  <Icone de={ESPECIALIDADES_INFO[e].icone} /> {ESPECIALIDADES_INFO[e].nome}
+                </span>
+                <span className="tabular-nums text-ouro-claro" aria-label={`${pontos} de ${H.pontosMaximosPorAtributo} pontos`}>
+                  {'●'.repeat(pontos)}
+                  <span className="text-couro">{'●'.repeat(H.pontosMaximosPorAtributo - pontos)}</span>
+                </span>
+                <span className="w-10 text-right tabular-nums text-pergaminho-escuro">{pontos > 0 ? pct(bonusHeroi(heroi, e)) : ''}</span>
+                {livres > 0 && !cheio && (
+                  <button
+                    onClick={() => onPonto(e)}
+                    disabled={ocupado}
+                    title={`${ESPECIALIDADES_INFO[e].descricao} ${pct(H.bonusPorPonto[e])} por ponto.`}
+                    className="ml-auto rounded border border-ouro/60 px-1.5 text-ouro hover:bg-ouro/10 disabled:opacity-50"
+                  >
+                    +1
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
       {!maximo && (
         <>
           <button
@@ -143,19 +194,22 @@ function Status({ heroi, cidade, cidadeTerritorioId, nomeDoTerritorio, agora, oc
             disabled={!v.ok || ocupado}
             className="w-full rounded-lg border border-ouro/60 px-3 py-1.5 font-semibold text-ouro hover:bg-ouro/10 disabled:cursor-not-allowed disabled:border-couro disabled:text-pergaminho-escuro"
           >
-            Treinar para nível {heroi.nivel + 1} · {formatarNumero(custo.ouro)} <Icone de={RECURSOS_INFO.ouro.icone} /> · <Icone de="⏱" />{' '}
-            {formatarDuracao(tempoTreinoHeroiMs(heroi.nivel + 1))}
+            Treinar para nível {heroi.nivel + 1} · {listarRecursos(custo)} · <Icone de="⏱" /> {formatarDuracao(tempoTreinoHeroiMs(heroi.nivel + 1))}
           </button>
-          {!v.ok && !emTreino && (
-            <p className="text-xs text-pergaminho-escuro">
-              {v.motivo === 'recursos_insuficientes'
-                ? `Faltam ${formatarNumero(faltaOuro)} ${RECURSOS_INFO.ouro.icone}.`
-                : MENSAGENS_TREINO_HEROI[v.motivo]}
-            </p>
-          )}
+          {!v.ok && !emTreino && <p className="text-xs text-pergaminho-escuro">{MENSAGENS_TREINO_HEROI[v.motivo]}</p>}
         </>
       )}
       {maximo && <p className="text-xs text-ouro-claro">Nível máximo.</p>}
+      {TIPOS_ESPECIALIDADE.some((e) => heroi.pontos[e] > 0) && (
+        <button
+          onClick={onRedistribuir}
+          disabled={!redistribuir.ok || ocupado}
+          title={redistribuir.ok ? undefined : MENSAGENS_REDISTRIBUIR[redistribuir.motivo]}
+          className="w-full rounded-lg border border-couro px-3 py-1 text-xs text-pergaminho-escuro hover:text-pergaminho disabled:opacity-50"
+        >
+          Trocar os pontos · {listarRecursos(H.redistribuir.custo)} · treina {H.redistribuir.horas} h
+        </button>
+      )}
     </div>
   );
 }

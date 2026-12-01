@@ -6,13 +6,13 @@ import {
   bonusIntendente,
   efeitosRaca,
   exercito,
+  lerPontos,
   mapearExercito,
   soldadosNaConta,
   somarExercitos,
   somarRecursos,
   totalUnidades,
   type EstadoCidade,
-  type Especialidade,
   type Exercito,
   type Heroi,
   type Raca,
@@ -91,8 +91,9 @@ type CidadeSalva = {
 
 type LinhaHeroi = {
   nome: string;
-  especialidade: Especialidade;
   nivel: number;
+  pontos: unknown;
+  experiencia: number;
   territorio_id: string | null;
   marcha_id: string | null;
   treino_pronto_em: string | null;
@@ -140,8 +141,9 @@ function converter(
     acampamento,
     heroi: heroi && {
       nome: heroi.nome,
-      especialidade: heroi.especialidade,
       nivel: heroi.nivel,
+      pontos: lerPontos(heroi.pontos),
+      experiencia: heroi.experiencia,
       territorioId: heroi.territorio_id,
       marchaId: heroi.marcha_id,
       treinoProntoEm: lerData(heroi.treino_pronto_em),
@@ -217,7 +219,7 @@ async function buscarCidade(jogadorId: string): Promise<CidadeSalva | null> {
     // O RLS devolve só o herói do próprio jogador.
     supabase
       .from('herois')
-      .select('nome, especialidade, nivel, territorio_id, marcha_id, treino_pronto_em, ferido_ate')
+      .select('nome, nivel, pontos, experiencia, territorio_id, marcha_id, treino_pronto_em, ferido_ate')
       .eq('temporada_id', data.temporada_id)
       .maybeSingle<LinhaHeroi>(),
     // Para as missões de início: batedores mandados e estruturas ou estradas feitas (prontas ou em obra).

@@ -5,7 +5,7 @@ temporada 6. Mexem no equilíbrio, por isso não entram no meio de uma temporada
 `docs/novidades.md` (seção da temporada 6) e apague daqui.
 
 Já feito para a temporada 6 (está no código, liga sozinho): todo objetivo exige o Centro da Cidade 10, e o Senhor da
-guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas); reforço aliado (item 2, migration 0044); acordo comercial com rota (5a, migration 0045); cerco opcional por sala (0046); encontro na estrada (item 8, caso simples do mesmo caminho em sentidos opostos, migration 0047; marchas desviadas por pombo não entram); ordens por pombo (item 6, migration 0048).
+guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas); reforço aliado (item 2, migration 0044); acordo comercial com rota (5a, migration 0045); cerco opcional por sala (0046); encontro na estrada (item 8, caso simples do mesmo caminho em sentidos opostos, migration 0047; marchas desviadas por pombo não entram); ordens por pombo (item 6, migration 0048); herói por pontos com experiência (item 9, migration 0049).
 
 ## 5. Pacote de economia: a comida ganha função e o ouro vem de negociar
 
@@ -62,37 +62,6 @@ rota comercial que pode ser cortada, cerco); simular antes de fixar o ×2,5. O s
 recruta é sempre melhor); dá para dar a ele uma vantagem depois (treino mais rápido). É a mudança mais trabalhosa da
 lista: tropas, marchas, fila de treino, relatórios, batedor, `analisarDefesa` e telas passam a guardar a qualidade
 além do tipo. Alternativa mais leve, se pesar demais: veterania (tropas que vencem batalhas ficam mais fortes).
-
-## 9. Herói por pontos, com experiência de batalha
-
-**Ideia do usuário (17/11/2026):** em vez de escolher uma especialidade e ficar só com aquele bônus, o herói começa sem
-bônus e o jogador sobe as características que quiser (ex.: ataque + velocidade). Usar outros recursos além do ouro, e
-o herói ganhar experiência em batalha: o treino vira a opção "segura" (paga), a guerra o caminho de graça e arriscado.
-
-**Hoje:** 1 especialidade (comandante +3% de ataque por nível; castelão, desbravador e saqueador +4% de defesa,
-velocidade e carga; intendente +2% de produção). Recrutar custa 300 de ouro; treinar do 2 ao 10 custa 14.978 de ouro
-(só ouro) e 32 h, disputando o ouro com o Centro 10 (11.233).
-
-**Proposta:**
-- **Começa sem bônus.** Cada nível ganho dá **1 ponto** (9 no nível 10), gasto no atributo que o jogador quiser.
-- **Atributos por ponto:** Ataque +4% (nas marchas em que ele vai), Defesa +5% (no território onde está), Velocidade +5%
-  (marchas), Carga +5% (saque), Administração +3% de produção e crescimento (parado na cidade, ou o dobro no recurso do
-  território onde está, como o intendente). **No máximo 5 pontos por atributo** (ex.: 5 em Ataque = +20% e 4 em
-  Velocidade = +20%). Números em `BALANCEAMENTO.herois.atributos`.
-- **Trocar os pontos** (opcional): custa recursos e deixa o herói 2 h treinando.
-- **Recrutar:** 150 de comida, 100 de madeira e 100 de ouro (hoje 300 de ouro).
-- **Treino (caminho seguro):** cada nível custa comida, madeira e ouro, crescendo 40% por nível — N2 150/150/80,
-  N5 412/412/220, N10 2.214/2.214/1.181. Do 2 ao 10: 7.373 de comida, 7.373 de madeira e 3.932 de ouro (26% do ouro de
-  hoje); o tempo continua 32 h. A comida, que sobra, ganha uso; o ouro fica livre para Centro, soldo e elites.
-- **Experiência (caminho da guerra):** o herói ganha XP nas batalhas em que luta: **1 por inimigo abatido + 5 por
-  vitória contra jogador** (+2 contra bárbaros e hordas, para não virar farm). Com XP suficiente, **sobe um nível de
-  graça** e ganha o ponto, como no treino; XP e treino avançam o mesmo nível. Curva: **10 × nível atual** para subir
-  (1→2: 10, 5→6: 50, 9→10: 90; 450 do 1 ao 10). Na temporada 5 cada batalha abateu em média 4 inimigos (196 batalhas):
-  uma vitória vale uns 9 XP, então só lutando o herói chega por volta do nível 5 ou 6, e o 10 pede treino. Perder
-  também dá XP pelos inimigos abatidos, mas o herói fica ferido (6 h), como hoje.
-- **Implementação:** `herois` ganha `pontos` (jsonb por atributo) e `experiencia`; `especialidade` sai (ou fica só nas
-  temporadas antigas); `bonusHeroi` passa a ler os pontos; o `resolver-marchas` soma o XP e sobe o nível; a arte
-  `heroi-<especialidade>` vira um retrato pelo atributo mais alto.
 
 ## 10. Ideias do brainstorm (18/11/2026), dentro do escopo
 

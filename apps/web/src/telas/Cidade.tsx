@@ -83,11 +83,10 @@ export default function Cidade({ sessao }: { sessao: Session }) {
     executar({ acao: 'alocar_trabalhadores', alocacao }, 'Trabalhadores redistribuídos.');
   const trocar = (de: Recurso, para: Recurso, quantidade: number) =>
     executar({ acao: 'cambiar', de, para, quantidade }, `Troca feita no Mercado: ${RECURSOS_INFO[de].nome.toLowerCase()} por ${RECURSOS_INFO[para].nome.toLowerCase()}.`);
-  const recrutar = (nome: string, especialidade: Especialidade) =>
-    executar(
-      { acao: 'recrutar_heroi', nome, especialidade },
-      `${nome}, ${ESPECIALIDADES_INFO[especialidade].nome.toLowerCase()}, se juntou a você.`,
-    );
+  const recrutar = (nome: string) => executar({ acao: 'recrutar_heroi', nome }, `${nome} se juntou a você. Cada nível novo dá um ponto.`);
+  const pontoHeroi = (atributo: Especialidade) =>
+    executar({ acao: 'ponto_heroi', atributo }, `Ponto em ${ESPECIALIDADES_INFO[atributo].nome.toLowerCase()}.`);
+  const redistribuirHeroi = () => executar({ acao: 'redistribuir_heroi' }, 'Pontos devolvidos: distribua de novo quando o treino acabar.');
   const treinarHeroi = () => executar({ acao: 'treinar_heroi' }, 'Treino do herói começou.');
   const cancelarObra = (prontoEm: number) =>
     executar({ acao: 'cancelar_obra', pronto_em: new Date(prontoEm).toISOString() }, 'Obra cancelada. Os recursos voltaram.');
@@ -222,6 +221,8 @@ export default function Cidade({ sessao }: { sessao: Session }) {
             ocupado={ocupado}
             onRecrutar={recrutar}
             onTreinar={treinarHeroi}
+            onPonto={pontoHeroi}
+            onRedistribuir={redistribuirHeroi}
           />
           <PainelPet jogadorId={sessao.user.id} ouro={cidade.recursos.ouro} />
         </aside>

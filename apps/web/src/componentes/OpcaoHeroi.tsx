@@ -1,6 +1,6 @@
-import { bonusHeroi, heroiDisponivel, heroiEmTreino, type Heroi } from '@terra/regras';
+import { atributoPrincipal, heroiDisponivel, heroiEmTreino, type Heroi } from '@terra/regras';
 import { imagemDoHeroi } from '../lib/arte';
-import { ESPECIALIDADES_INFO, formatarDuracao } from '../lib/textos';
+import { formatarDuracao, resumoDoHeroi } from '../lib/textos';
 import Ilustracao from './Ilustracao';
 import Icone from './Icone';
 
@@ -15,8 +15,7 @@ type Props = {
 /** Caixa "Levar o herói" dos painéis de ataque e de movimento; só aparece se ele está no território de origem. */
 export default function OpcaoHeroi({ heroi, origemId, agora, marcado, onMudar }: Props) {
   if (!heroi || heroi.territorioId !== origemId) return null;
-  const info = ESPECIALIDADES_INFO[heroi.especialidade];
-  const retrato = imagemDoHeroi(heroi.especialidade);
+  const retrato = imagemDoHeroi(atributoPrincipal(heroi));
   if (!heroiDisponivel(heroi, agora)) {
     const ate = heroiEmTreino(heroi, agora) ? heroi.treinoProntoEm! : heroi.feridoAte!;
     return (
@@ -32,8 +31,8 @@ export default function OpcaoHeroi({ heroi, origemId, agora, marcado, onMudar }:
       <span>
         <Icone de="🎖️" /> Levar {heroi.nome}
         <span className="block text-xs text-pergaminho-escuro">
-          <Icone de={info.icone} /> {info.nome} nível {heroi.nivel}: +{Math.round(bonusHeroi(heroi.nivel, heroi.especialidade) * 100)}%. {info.descricao} Se a batalha for
-          perdida, ele volta ferido para a cidade.
+          Nível {heroi.nivel}: {resumoDoHeroi(heroi.pontos)}. Ataque, velocidade e carga valem na marcha. Ele ganha experiência
+          lutando; se a batalha for perdida, volta ferido para a cidade.
         </span>
       </span>
     </label>

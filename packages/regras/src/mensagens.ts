@@ -14,7 +14,7 @@ import type { MotivoRecusaPerfil } from './perfil.ts';
 import type { MotivoRecusaPet } from './pets.ts';
 import type { MotivoRecusaCarta, MotivoRecusaRespostaPacto } from './pombos.ts';
 import type { MotivoRecusaEntradaSala, MotivoRecusaSala } from './salas.ts';
-import type { MotivoRecusaRecrutamento, MotivoRecusaTreinoHeroi } from './herois.ts';
+import type { MotivoRecusaPontoHeroi, MotivoRecusaRecrutamento, MotivoRecusaRedistribuir, MotivoRecusaTreinoHeroi } from './herois.ts';
 import type { MotivoRecusaVila } from './povoados.ts';
 import type { MotivoRecusaEvolucao } from './predios.ts';
 import type { MotivoRecusaReconhecimento } from './reconhecimento.ts';
@@ -125,6 +125,22 @@ export const MENSAGENS_ORDEM: Record<MotivoRecusaOrdem, string> = {
   pombo_tarde: 'O pombo não alcança essas tropas antes de elas chegarem.',
 };
 
+export const MENSAGENS_PONTO_HEROI: Record<MotivoRecusaPontoHeroi, string> = {
+  sem_heroi: 'Recrute um herói primeiro.',
+  atributo_invalido: 'Atributo desconhecido.',
+  sem_pontos: 'O herói não tem pontos livres: suba de nível treinando ou lutando.',
+  atributo_no_maximo: `Cada atributo vai até ${BALANCEAMENTO.herois.pontosMaximosPorAtributo} pontos.`,
+};
+
+export const MENSAGENS_REDISTRIBUIR: Record<MotivoRecusaRedistribuir, string> = {
+  sem_heroi: 'Recrute um herói primeiro.',
+  sem_pontos_usados: 'O herói ainda não tem pontos distribuídos.',
+  em_treino: 'O herói está treinando.',
+  ferido: 'O herói está ferido.',
+  em_marcha: 'O herói está em marcha: espere ele parar num território.',
+  recursos_insuficientes: 'Recursos insuficientes para trocar os pontos.',
+};
+
 export const MENSAGENS_MISSAO: Record<MotivoRecusaMissao, string> = {
   missao_desconhecida: 'Missão desconhecida.',
   ja_resgatada: 'Essa recompensa já foi pega.',
@@ -153,7 +169,6 @@ export const MENSAGENS_RECRUTAMENTO: Record<MotivoRecusaRecrutamento, string> = 
   ja_tem_heroi: 'Você já tem um herói nesta temporada.',
   sem_quartel: 'Construa o Quartel para recrutar um herói.',
   nome_invalido: 'O nome precisa ter de 2 a 20 letras.',
-  especialidade_invalida: 'Escolha uma especialidade.',
   sem_populacao: 'Falta um habitante livre para virar herói.',
   recursos_insuficientes: 'Recursos insuficientes.',
 };

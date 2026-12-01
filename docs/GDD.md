@@ -116,7 +116,9 @@ O mapa é dividido em territórios ligados por fronteiras, como no War. Um mapa 
 
 ## Heróis
 
-Com o Quartel construído, cada jogador recruta **um herói** por temporada (300 de ouro), com nome e uma especialidade que não muda. Ele ocupa 1 de população, não come e nunca morre. O bônus cresce por nível conforme a especialidade: Intendente +2% (até +20% no nível 10), que rende sempre, mesmo parado na cidade; Comandante +3% (até +30%); Castelão, Desbravador e Saqueador +4% (até +40%). Os de guerra valem mais porque só ajudam na marcha ou no território e arriscam ferimento (até a temporada 3, todos davam +2%).
+**Desde a temporada 6, herói por pontos:** recrutar custa 150 de comida, 100 de madeira e 100 de ouro; o herói começa sem bônus e cada nível acima do 1 dá um ponto para ataque (+4%), defesa (+5%), velocidade (+5%), carga (+5%) ou administração (+3%), até 5 em cada. Sobe de nível treinando (comida, madeira e ouro crescendo 40% por nível: uns 4 mil de ouro do 2 ao 10) ou com experiência de batalha (1 por inimigo abatido, +5 vencendo jogador, +2 bárbaros; 10 × nível para subir, 450 do 1 ao 10). Trocar os pontos custa recursos e 2 h de treino. Motivo: a especialidade única prendia o jogador a um bônus só, e o treino só em ouro disputava com o Centro 10.
+
+Até a temporada 5: com o Quartel construído, cada jogador recruta **um herói** por temporada (300 de ouro), com nome e uma especialidade que não muda. Ele ocupa 1 de população, não come e nunca morre. O bônus cresce por nível conforme a especialidade: Intendente +2% (até +20% no nível 10), que rende sempre, mesmo parado na cidade; Comandante +3% (até +30%); Castelão, Desbravador e Saqueador +4% (até +40%). Os de guerra valem mais porque só ajudam na marcha ou no território e arriscam ferimento (até a temporada 3, todos davam +2%).
 
 | Especialidade | Bônus |
 | --- | --- |

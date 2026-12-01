@@ -6,9 +6,17 @@ import {
   bonusIntendente,
   bonusSeDisponivel,
   custoTreinoHeroi,
+  experienciaDaBatalha,
+  experienciaParaSubir,
   feridoAte,
+  ganharExperiencia,
   heroiDisponivel,
+  lerPontos,
   nomeHeroiValido,
+  pontosLivres,
+  pontosVazios,
+  verificarPontoHeroi,
+  verificarRedistribuicao,
   tempoTreinoHeroiMs,
   verificarRecrutamento,
   verificarTreinoHeroi,
@@ -25,8 +33,9 @@ const AGORA = 1_000 * HORA_MS;
 const RICO = recursos({ comida: 1e6, madeira: 1e6, ouro: 1e6 });
 const heroi = (mudancas: Partial<Heroi> = {}): Heroi => ({
   nome: 'Zé',
-  especialidade: 'comandante',
   nivel: 5,
+  pontos: { ...pontosVazios(), comandante: 4 },
+  experiencia: 0,
   territorioId: 'cidade',
   marchaId: null,
   treinoProntoEm: null,
@@ -42,19 +51,17 @@ describe('recrutar', () => {
       habitantesLivres: 3,
       recursos: RICO,
       nome: '  Tiradentes ',
-      especialidade: 'castelao',
       ...mudancas,
     });
 
   it('aceita e limpa o nome', () => {
-    expect(recrutar()).toEqual({ ok: true, custo: H.custoRecrutar, nome: 'Tiradentes', especialidade: 'castelao' });
+    expect(recrutar()).toEqual({ ok: true, custo: H.custoRecrutar, nome: 'Tiradentes' });
   });
 
   it('recusa com os motivos certos', () => {
     expect(recrutar({ jaTemHeroi: true })).toEqual({ ok: false, motivo: 'ja_tem_heroi' });
     expect(recrutar({ nivelQuartel: 0 })).toEqual({ ok: false, motivo: 'sem_quartel' });
     expect(recrutar({ nome: 'X' })).toEqual({ ok: false, motivo: 'nome_invalido' });
-    expect(recrutar({ especialidade: 'mago' })).toEqual({ ok: false, motivo: 'especialidade_invalida' });
     expect(recrutar({ habitantesLivres: 0 })).toEqual({ ok: false, motivo: 'sem_populacao' });
     expect(recrutar({ recursos: recursos() })).toEqual({ ok: false, motivo: 'recursos_insuficientes' });
   });
@@ -69,19 +76,23 @@ describe('recrutar', () => {
 
 describe('treino', () => {
   it('custo e tempo crescem a cada nível', () => {
-    expect(custoTreinoHeroi(2)).toEqual(recursos({ ouro: H.treino.ouroBase }));
+    expect(custoTreinoHeroi(2)).toEqual(recursos(H.treino.base));
     expect(tempoTreinoHeroiMs(2)).toBe(H.treino.minutosBase * 60_000);
     expect(custoTreinoHeroi(10).ouro).toBeGreaterThan(custoTreinoHeroi(9).ouro);
     expect(tempoTreinoHeroiMs(10)).toBeGreaterThan(tempoTreinoHeroiMs(9));
   });
 
-  it('cada treino cabe num armazém que existe, e o total é um bom ralo de ouro', () => {
-    let total = 0;
+  it('cada treino cabe num armazém que existe e gasta os três recursos (a comida que sobra ganha uso)', () => {
+    let ouro = 0;
     for (let n = 2; n <= H.nivelMaximo; n++) {
-      total += custoTreinoHeroi(n).ouro;
-      expect(nivelArmazemNecessario(custoTreinoHeroi(n).ouro)).not.toBeNull();
+      const c = custoTreinoHeroi(n);
+      ouro += c.ouro;
+      expect(nivelArmazemNecessario(Math.max(c.comida, c.madeira, c.ouro))).not.toBeNull();
+      expect(c.comida).toBeGreaterThan(0);
     }
-    expect(total).toBeGreaterThan(10_000);
+    // Do 2 ao 10, uns 4 mil de ouro (eram 15 mil só de ouro até a temporada 5).
+    expect(ouro).toBeGreaterThan(3000);
+    expect(ouro).toBeLessThan(5000);
   });
 
   it('só treina na cidade, livre, abaixo do máximo e com ouro', () => {
@@ -99,13 +110,11 @@ describe('treino', () => {
 });
 
 describe('disponibilidade e bônus', () => {
-  it('intendente +2% por nível (até +20%); os de guerra valem mais, porque só ajudam em batalha e arriscam ferimento', () => {
-    expect(bonusHeroi(1, 'intendente')).toBeCloseTo(0.02);
-    expect(bonusHeroi(H.nivelMaximo, 'intendente')).toBeCloseTo(0.2);
-    expect(bonusHeroi(H.nivelMaximo, 'comandante')).toBeCloseTo(0.3);
-    for (const e of ['comandante', 'castelao', 'desbravador', 'saqueador'] as const) {
-      expect(bonusHeroi(1, e)).toBeGreaterThan(bonusHeroi(1, 'intendente'));
-    }
+  it('o bônus vem dos pontos de cada atributo', () => {
+    expect(bonusHeroi(heroi(), 'comandante')).toBeCloseTo(4 * H.bonusPorPonto.comandante);
+    expect(bonusHeroi(heroi(), 'castelao')).toBe(0);
+    // 5 pontos (o máximo) em ataque: +20%.
+    expect(bonusHeroi({ pontos: { ...pontosVazios(), comandante: 5 } }, 'comandante')).toBeCloseTo(0.2);
   });
 
   it('em treino, ferido ou marchando não está disponível nem dá bônus', () => {
@@ -115,7 +124,7 @@ describe('disponibilidade e bônus', () => {
     expect(heroiDisponivel(heroi({ territorioId: null, marchaId: 'm' }), AGORA)).toBe(false);
     expect(bonusSeDisponivel(heroi({ feridoAte: AGORA + 1 }), 'comandante', AGORA)).toBe(0);
     expect(bonusSeDisponivel(heroi(), 'castelao', AGORA)).toBe(0);
-    expect(bonusSeDisponivel(heroi(), 'comandante', AGORA)).toBeCloseTo(bonusHeroi(5, 'comandante'));
+    expect(bonusSeDisponivel(heroi(), 'comandante', AGORA)).toBeCloseTo(bonusHeroi(heroi(), 'comandante'));
   });
 
   it('comandante e castelão mudam a força da batalha', () => {
@@ -138,12 +147,13 @@ describe('disponibilidade e bônus', () => {
 
   it('intendente: na cidade, tudo e crescimento; noutro território, o dobro num recurso só', () => {
     const recursoDoTerritorio = new Map([['floresta', 'madeira' as const]]);
-    const b = bonusHeroi(10, 'intendente');
-    const naCidade = bonusIntendente({ heroi: heroi({ especialidade: 'intendente', nivel: 10 }), cidadeTerritorioId: 'cidade', recursoDoTerritorio, agora: AGORA });
+    const administrador = { nivel: 10, pontos: { ...pontosVazios(), intendente: 5 } };
+    const b = bonusHeroi(administrador, 'intendente');
+    const naCidade = bonusIntendente({ heroi: heroi(administrador), cidadeTerritorioId: 'cidade', recursoDoTerritorio, agora: AGORA });
     expect(naCidade.bonusTerritorios).toEqual(recursos({ comida: b, madeira: b, ouro: b }));
     expect(naCidade.bonusCrescimento).toBeCloseTo(b);
     const fora = bonusIntendente({
-      heroi: heroi({ especialidade: 'intendente', nivel: 10, territorioId: 'floresta' }),
+      heroi: heroi({ ...administrador, territorioId: 'floresta' }),
       cidadeTerritorioId: 'cidade',
       recursoDoTerritorio,
       agora: AGORA,
@@ -158,5 +168,58 @@ describe('disponibilidade e bônus', () => {
     const sem = atualizarCidade({ cidade, tropas: exercito(), agora: HORA_MS });
     const com = atualizarCidade({ cidade, tropas: exercito(), agora: HORA_MS, bonusCrescimento: 0.2 });
     expect(com.cidade.populacao).toBeGreaterThan(sem.cidade.populacao);
+  });
+});
+
+describe('pontos e experiência (temporada 6)', () => {
+  it('um ponto por nível acima do 1, até o máximo por atributo', () => {
+    expect(pontosLivres(heroi())).toBe(0);
+    expect(pontosLivres(heroi({ nivel: 7 }))).toBe(2);
+    const h = heroi({ nivel: 10, pontos: pontosVazios() });
+    expect(verificarPontoHeroi({ heroi: h, atributo: 'desbravador' })).toEqual({
+      ok: true,
+      atributo: 'desbravador',
+      pontos: { ...pontosVazios(), desbravador: 1 },
+    });
+    expect(verificarPontoHeroi({ heroi: heroi(), atributo: 'castelao' })).toEqual({ ok: false, motivo: 'sem_pontos' });
+    expect(verificarPontoHeroi({ heroi: h, atributo: 'magia' })).toEqual({ ok: false, motivo: 'atributo_invalido' });
+    expect(
+      verificarPontoHeroi({ heroi: heroi({ nivel: 10, pontos: { ...pontosVazios(), castelao: H.pontosMaximosPorAtributo } }), atributo: 'castelao' }),
+    ).toEqual({ ok: false, motivo: 'atributo_no_maximo' });
+    expect(verificarPontoHeroi({ heroi: null, atributo: 'castelao' })).toEqual({ ok: false, motivo: 'sem_heroi' });
+  });
+
+  it('lê os pontos gravados ignorando lixo', () => {
+    expect(lerPontos({ comandante: 2, magia: 9, castelao: -1, saqueador: 1.5 })).toEqual({ ...pontosVazios(), comandante: 2 });
+    expect(lerPontos(null)).toEqual(pontosVazios());
+  });
+
+  it('trocar os pontos custa recursos e deixa o herói treinando', () => {
+    const r = verificarRedistribuicao({ heroi: heroi(), recursos: RICO, agora: AGORA });
+    expect(r).toEqual({ ok: true, custo: H.redistribuir.custo, prontoEm: AGORA + H.redistribuir.horas * HORA_MS });
+    expect(verificarRedistribuicao({ heroi: heroi({ pontos: pontosVazios() }), recursos: RICO, agora: AGORA })).toEqual({
+      ok: false,
+      motivo: 'sem_pontos_usados',
+    });
+    expect(verificarRedistribuicao({ heroi: heroi(), recursos: recursos(), agora: AGORA })).toEqual({ ok: false, motivo: 'recursos_insuficientes' });
+  });
+
+  it('experiência: abatidos mais a vitória (menos contra bárbaros)', () => {
+    expect(experienciaDaBatalha({ abatidos: 4, venceu: true, contraJogador: true })).toBe(4 + H.experiencia.porVitoriaJogador);
+    expect(experienciaDaBatalha({ abatidos: 4, venceu: true, contraJogador: false })).toBe(4 + H.experiencia.porVitoriaBarbaro);
+    expect(experienciaDaBatalha({ abatidos: 4, venceu: false, contraJogador: true })).toBe(4);
+  });
+
+  it('sobe de nível com a experiência e guarda o que sobra; para no máximo', () => {
+    expect(experienciaParaSubir(1)).toBe(10);
+    expect(ganharExperiencia({ nivel: 1, experiencia: 0 }, 9)).toEqual({ nivel: 1, experiencia: 9 });
+    expect(ganharExperiencia({ nivel: 1, experiencia: 9 }, 25)).toEqual({ nivel: 3, experiencia: 4 });
+    expect(ganharExperiencia({ nivel: 1, experiencia: 9 }, 5)).toEqual({ nivel: 2, experiencia: 4 });
+    expect(ganharExperiencia({ nivel: 1, experiencia: 0 }, 30)).toEqual({ nivel: 3, experiencia: 0 });
+    expect(ganharExperiencia({ nivel: 9, experiencia: 80 }, 1000)).toEqual({ nivel: 10, experiencia: 0 });
+    // Do 1 ao 10 pela guerra: 450 de experiência.
+    let total = 0;
+    for (let n = 1; n < H.nivelMaximo; n++) total += experienciaParaSubir(n);
+    expect(total).toBe(450);
   });
 });

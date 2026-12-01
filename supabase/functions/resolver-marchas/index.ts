@@ -11,6 +11,7 @@ import {
   bonusDoCerco,
   bonusHeroi,
   bonusSeDisponivel,
+  heroiDisponivel,
   calcularSaque,
   defensorGanhaEscudo,
   distribuirPerdas,
@@ -45,7 +46,7 @@ import {
 } from '../../../packages/regras/src/index.ts';
 import { avancarAteAgora, carregarCidade, grupoEm, salvarCidade, type CidadeAvancada } from '../_compartilhado/cidade.ts';
 import { sql, type Transacao } from '../_compartilhado/db.ts';
-import { heroiNoRelatorio, heroiNoTerritorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
+import { darExperiencia, heroiNoRelatorio, heroiNoTerritorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
 import { atualizarPlacar } from '../_compartilhado/objetivos.ts';
 import { cercoNaChegada } from '../_compartilhado/cerco.ts';
 import { atualizarRotasComerciais } from '../_compartilhado/comercio.ts';
@@ -131,7 +132,7 @@ async function mandarDeVolta(
     return;
   }
   const [casa] = await tx<{ x: number; y: number }[]>`select x, y from territorios where id = ${m.origem_id}`;
-  const bonusVelocidade = velocidadeRaca + (heroi?.especialidade === 'desbravador' ? bonusHeroi(heroi.nivel, 'desbravador') : 0);
+  const bonusVelocidade = velocidadeRaca + (heroi ? bonusHeroi(heroi, 'desbravador') : 0);
   const chegada = agora + duracaoMarchaMs(de, casa!, sobreviventes, bonusVelocidade);
   const [volta] = await tx<{ id: string }[]>`
     insert into marchas (temporada_id, jogador_id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria,
@@ -205,8 +206,8 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
   const heroiDefensor = defensor?.carregada.heroi?.territorioId === destino.id ? defensor.carregada.heroi : null;
   // Bônus somados: herói (comandante, saqueador, castelão) e raça de cada lado (orc ataca e carrega mais...).
   const racaAtacante = efeitosRaca(atacante.carregada.raca);
-  const bonusAtaque = racaAtacante.ataque + (heroiAtacante?.especialidade === 'comandante' ? bonusHeroi(heroiAtacante.nivel, 'comandante') : 0);
-  const bonusCarga = racaAtacante.carga + (heroiAtacante?.especialidade === 'saqueador' ? bonusHeroi(heroiAtacante.nivel, 'saqueador') : 0);
+  const bonusAtaque = racaAtacante.ataque + (heroiAtacante ? bonusHeroi(heroiAtacante, 'comandante') : 0);
+  const bonusCarga = racaAtacante.carga + (heroiAtacante ? bonusHeroi(heroiAtacante, 'saqueador') : 0);
 
   // Exército que defende: as tropas do dono no território, ou os bárbaros.
   const [barbaros] = defensor
@@ -400,6 +401,13 @@ async function resolverAtaque(tx: Transacao, m: Marcha, agora: number, retomada 
     );
   }
 
+  // Experiência: cada herói que lutou ganha pelos inimigos abatidos e pela vitória (e pode subir de nível).
+  if (heroiAtacante) {
+    await darExperiencia(tx, heroiAtacante, { abatidos: totalUnidades(batalha.perdasDefensor), venceu: atacanteVenceu, contraJogador: !!defensor });
+  }
+  if (heroiDefensor && heroiDisponivel(heroiDefensor, agora)) {
+    await darExperiencia(tx, heroiDefensor, { abatidos: totalUnidades(batalha.perdasAtacante), venceu: !atacanteVenceu, contraJogador: true });
+  }
   // Heróis: quem conquista fica no território; quem perde fica ferido e vai para a própria cidade.
   if (heroiAtacante && conquistou) {
     await posicionarHeroi(tx, heroiAtacante.id, { territorioId: destino.id, marchaId: null });
@@ -503,7 +511,7 @@ async function resolverReconhecimento(tx: Transacao, m: Marcha, agora: number) {
     values (${m.temporada_id}, ${m.jogador_id}, ${destino!.id}, ${destino!.dono_id}, ${destino!.terreno}, ${muralha?.nivel ?? 0},
             ${vistas!.lanceiro + (destino!.dono_id ? (povoado?.milicia ?? 0) + (guarda?.guarda_real ?? 0) + miliciaLocalDoTerritorio(destino!, agora) : 0)}, ${vistas!.arqueiro}, ${vistas!.cavalaria},
             ${estrutura?.tipo ?? null}, ${estrutura?.pronta ?? false},
-            ${heroi ? tx.json({ nome: heroi.nome, especialidade: heroi.especialidade, nivel: heroi.nivel }) : null},
+            ${heroi ? tx.json(heroiNoRelatorio(heroi)) : null},
             ${new Date(agora)}, ${new Date(agora + volta)})`;
   await tx`
     insert into marchas (temporada_id, jogador_id, origem_id, destino_id, tipo, partida_em, chegada_em)

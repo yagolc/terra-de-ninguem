@@ -4,6 +4,7 @@ import {
   bonusDefesaRaca,
   bonusDoCerco,
   bonusSeDisponivel,
+  heroiDisponivel,
   calcularSaque,
   chegadaDaHorda,
   distribuirPerdas,
@@ -32,7 +33,7 @@ import {
 } from '../../../packages/regras/src/index.ts';
 import { avancarAteAgora, carregarCidade, grupoEm, salvarCidade, type CidadeAvancada } from '../_compartilhado/cidade.ts';
 import { sql, type Transacao } from '../_compartilhado/db.ts';
-import { posicionarHeroi } from '../_compartilhado/herois.ts';
+import { darExperiencia, posicionarHeroi } from '../_compartilhado/herois.ts';
 import { sitiadoAte } from '../_compartilhado/cerco.ts';
 import { donosDeReforcos } from '../_compartilhado/reforcos.ts';
 import { gravarMilicias, miliciaLocalDoTerritorio, trocarMiliciaLocal } from '../_compartilhado/milicia.ts';
@@ -232,6 +233,10 @@ export async function resolverHorda(id: string): Promise<boolean> {
         miliciasDepois,
         agora,
       );
+    }
+    // Experiência do herói que defendeu (horda vale como bárbaro).
+    if (heroiDefensor && heroiDisponivel(heroiDefensor, agora)) {
+      await darExperiencia(tx, heroiDefensor, { abatidos: totalUnidades(batalha.perdasAtacante), venceu: !hordaVenceu, contraJogador: false });
     }
     if (heroiDefensor && hordaVenceu) {
       await posicionarHeroi(tx, heroiDefensor.id, {

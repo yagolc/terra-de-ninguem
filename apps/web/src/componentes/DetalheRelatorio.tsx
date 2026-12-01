@@ -1,7 +1,7 @@
 import { BALANCEAMENTO, RECURSOS, TIPOS_UNIDADE, bonusDefesaRaca, totalUnidades, type Exercito } from '@terra/regras';
 import type { HeroiNoRelatorio, Relatorio } from '../lib/useRelatorios';
 import { PETS_INFO } from '../lib/pets';
-import { ESPECIALIDADES_INFO, RACAS_INFO, RECURSOS_INFO, TERRENOS_INFO, UNIDADES_INFO, formatarNumero } from '../lib/textos';
+import { ESPECIALIDADES_INFO, RACAS_INFO, RECURSOS_INFO, TERRENOS_INFO, UNIDADES_INFO, formatarNumero, resumoDoHeroi } from '../lib/textos';
 import Icone from './Icone';
 
 function LinhaExercito({ rotulo, exercito, perdas }: { rotulo: string; exercito: Exercito; perdas: Exercito }) {
@@ -19,10 +19,11 @@ function LinhaExercito({ rotulo, exercito, perdas }: { rotulo: string; exercito:
 }
 
 function LinhaHeroi({ lado, heroi }: { lado: string; heroi: HeroiNoRelatorio }) {
-  const info = ESPECIALIDADES_INFO[heroi.especialidade];
+  // Desde a temporada 6, os pontos; nas antigas, a especialidade.
+  const detalhe = heroi.pontos ? resumoDoHeroi(heroi.pontos) : heroi.especialidade ? ESPECIALIDADES_INFO[heroi.especialidade].nome : '';
   return (
     <p className="text-xs">
-      <Icone de="🎖️" /> {lado}: {heroi.nome} (<Icone de={info.icone} /> {info.nome} nível {heroi.nivel}){heroi.ferido && <span className="text-red-300"> · ferido</span>}
+      <Icone de="🎖️" /> {lado}: {heroi.nome} (nível {heroi.nivel}{detalhe ? ` · ${detalhe}` : ''}){heroi.ferido && <span className="text-red-300"> · ferido</span>}
     </p>
   );
 }

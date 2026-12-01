@@ -12,7 +12,7 @@
 //      | { acao: 'cambiar', de, para, quantidade } (câmbio no Mercado: troca um recurso por outro, com perda)
 //      | { acao: 'cancelar_obra', pronto_em } | { acao: 'cancelar_treino', pronto_em } (devolvem tudo; pronto_em identifica o item)
 //      | { acao: 'melhorar_vila', territorio_id }
-//      | { acao: 'recrutar_heroi', nome, especialidade } | { acao: 'treinar_heroi' }
+//      | { acao: 'recrutar_heroi', nome } | { acao: 'treinar_heroi' } | { acao: 'ponto_heroi', atributo } | { acao: 'redistribuir_heroi' }
 //      | { acao: 'salvar_perfil', nome, cor, cor_secundaria, padrao, emblema, descricao } (não precisa de temporada ativa)
 //      (enviar_marcha aceita com_heroi: true para levar o herói, que precisa estar livre na origem)
 //      | { acao: 'enviar_carta', destinatario_id, texto, proposta?: 'nao_agressao' | 'acesso_militar', horas_pacto? } (precisa de Pombal)
@@ -33,6 +33,8 @@
 // Publicar com: npx supabase functions deploy cidade --no-verify-jwt (o token é validado no código).
 import {
   MENSAGENS_ACORDO,
+  MENSAGENS_PONTO_HEROI,
+  MENSAGENS_REDISTRIBUIR,
   MENSAGENS_ALOCACAO,
   MENSAGENS_REFORCO,
   MENSAGENS_CAMBIO,
@@ -92,6 +94,8 @@ import {
   verificarMelhoriaVila,
   verificarMovimento,
   verificarReforco,
+  verificarPontoHeroi,
+  verificarRedistribuicao,
   verificarAcordoComercial,
   rendaComercialHora,
   verificarReconhecimento,
@@ -154,7 +158,7 @@ function heroiDaMarcha(c: CidadeAvancada, corpo: Record<string, unknown>, origem
   if (!heroi || heroi.territorioId !== origemId || !heroiDisponivel(heroi, agora)) {
     throw new ErroDoJogo('O herói precisa estar livre (sem treino e sem ferimento) no território de onde a marcha sai.');
   }
-  return { heroiId: heroi.id, bonusVelocidade: raca + (heroi.especialidade === 'desbravador' ? bonusHeroi(heroi.nivel, 'desbravador') : 0) };
+  return { heroiId: heroi.id, bonusVelocidade: raca + (heroi ? bonusHeroi(heroi, 'desbravador') : 0) };
 }
 
 /** O herói sai do território e passa a viajar com a marcha recém-criada. */
@@ -455,13 +459,12 @@ async function recrutarHeroi(tx: Transacao, temporada: Temporada, c: CidadeAvanc
     habitantesLivres: habitantesLivres(c.estado, soldados(c)),
     recursos: c.estado.recursos,
     nome: String(corpo.nome ?? ''),
-    especialidade: String(corpo.especialidade ?? ''),
   });
   if (!v.ok) throw new ErroDoJogo(MENSAGENS_RECRUTAMENTO[v.motivo]);
   c.estado = { ...c.estado, recursos: subtrairRecursos(c.estado.recursos, v.custo) };
   await tx`
-    insert into herois (temporada_id, jogador_id, nome, especialidade, territorio_id)
-    values (${temporada.id}, ${c.carregada.jogadorId}, ${v.nome}, ${v.especialidade}, ${c.carregada.territorioId})`;
+    insert into herois (temporada_id, jogador_id, nome, territorio_id)
+    values (${temporada.id}, ${c.carregada.jogadorId}, ${v.nome}, ${c.carregada.territorioId})`;
 }
 
 /** Começa o treino do herói: o nível sobe agora, mas ele fica ocupado na cidade até o fim. */
@@ -471,6 +474,25 @@ async function treinarHeroi(tx: Transacao, c: CidadeAvancada, agora: number): Pr
   if (!v.ok) throw new ErroDoJogo(MENSAGENS_TREINO_HEROI[v.motivo]);
   c.estado = { ...c.estado, recursos: subtrairRecursos(c.estado.recursos, v.custo) };
   await tx`update herois set nivel = ${v.nivelAlvo}, treino_pronto_em = ${new Date(v.prontoEm)} where id = ${heroi!.id}`;
+  return v.prontoEm;
+}
+
+/** Gasta um ponto livre do herói num atributo (nível acima do 1 = um ponto). */
+async function pontoHeroi(tx: Transacao, c: CidadeAvancada, corpo: Record<string, unknown>) {
+  const heroi = c.carregada.heroi;
+  const v = verificarPontoHeroi({ heroi, atributo: corpo.atributo });
+  if (!v.ok) throw new ErroDoJogo(MENSAGENS_PONTO_HEROI[v.motivo]);
+  await tx`update herois set pontos = ${tx.json(v.pontos)} where id = ${heroi!.id}`;
+  return v.atributo;
+}
+
+/** Devolve todos os pontos do herói para distribuir de novo: custa recursos e ele fica treinando um tempo. */
+async function redistribuirHeroi(tx: Transacao, c: CidadeAvancada, agora: number): Promise<number> {
+  const heroi = c.carregada.heroi;
+  const v = verificarRedistribuicao({ heroi, recursos: c.estado.recursos, agora });
+  if (!v.ok) throw new ErroDoJogo(MENSAGENS_REDISTRIBUIR[v.motivo]);
+  c.estado = { ...c.estado, recursos: subtrairRecursos(c.estado.recursos, v.custo) };
+  await tx`update herois set pontos = '{}'::jsonb, treino_pronto_em = ${new Date(v.prontoEm)} where id = ${heroi!.id}`;
   return v.prontoEm;
 }
 
@@ -864,6 +886,14 @@ async function executar(jogadorId: string, corpo: Record<string, unknown>): Prom
       }
       case 'recrutar_heroi': {
         await recrutarHeroi(tx, temporada, c, corpo);
+        break;
+      }
+      case 'ponto_heroi': {
+        resultado.atributo = await pontoHeroi(tx, c, corpo);
+        break;
+      }
+      case 'redistribuir_heroi': {
+        resultado.pronto_em = new Date(await redistribuirHeroi(tx, c, agora)).toISOString();
         break;
       }
       case 'treinar_heroi': {

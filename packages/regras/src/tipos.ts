@@ -20,7 +20,11 @@ export type TipoEstrutura = (typeof TIPOS_ESTRUTURA)[number];
 export const TIPOS_POVOADO = ['vila', 'cidade_livre'] as const;
 export type TipoPovoado = (typeof TIPOS_POVOADO)[number];
 
-/** Especialidade do herói: define o único bônus que ele dá. */
+/**
+ * Atributos do herói (desde a temporada 6, cada nível dá um ponto para distribuir entre eles). Os nomes vêm das antigas
+ * especialidades: comandante = ataque, castelão = defesa, desbravador = velocidade, saqueador = carga, intendente =
+ * administração (produção e crescimento).
+ */
 export const TIPOS_ESPECIALIDADE = ['comandante', 'castelao', 'desbravador', 'saqueador', 'intendente'] as const;
 export type Especialidade = (typeof TIPOS_ESPECIALIDADE)[number];
 

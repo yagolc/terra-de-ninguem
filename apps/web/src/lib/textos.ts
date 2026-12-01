@@ -93,17 +93,26 @@ export const ESTRUTURAS_INFO: Record<TipoEstrutura, { nome: string; icone: strin
 };
 
 /** O que cada especialidade de herói faz (o bônus é o mesmo para todas: +2% por nível). */
+/** Atributos do herói (os nomes internos são os das antigas especialidades). */
 export const ESPECIALIDADES_INFO: Record<Especialidade, { nome: string; icone: string; descricao: string }> = {
-  comandante: { nome: 'Comandante', icone: '⚔️', descricao: 'Mais força de ataque na marcha em que ele vai.' },
-  castelao: { nome: 'Castelão', icone: '🛡️', descricao: 'Mais defesa no território onde ele está.' },
-  desbravador: { nome: 'Desbravador', icone: '🐎', descricao: 'Marchas com ele andam mais rápido, inclusive na volta.' },
-  saqueador: { nome: 'Saqueador', icone: '💰', descricao: 'As tropas com ele carregam mais saque, de cidades e vilas.' },
+  comandante: { nome: 'Ataque', icone: '⚔️', descricao: 'Mais força de ataque na marcha em que ele vai.' },
+  castelao: { nome: 'Defesa', icone: '🛡️', descricao: 'Mais defesa no território onde ele está.' },
+  desbravador: { nome: 'Velocidade', icone: '🐎', descricao: 'Marchas com ele andam mais rápido, inclusive na volta.' },
+  saqueador: { nome: 'Carga', icone: '💰', descricao: 'As tropas com ele carregam mais saque, de cidades e vilas.' },
   intendente: {
-    nome: 'Intendente',
+    nome: 'Administração',
     icone: '📜',
     descricao: `Na cidade: mais produção de tudo e mais crescimento da população. Noutro território seu: ${BALANCEAMENTO.herois.multiplicadorIntendenteTerritorio}× o bônus, só no recurso daquele território.`,
   },
 };
+
+/** Resumo dos pontos do herói ("⚔️ +12% ataque · 🐎 +10% velocidade"); sem pontos, "sem bônus ainda". */
+export function resumoDoHeroi(pontos: Partial<Record<Especialidade, number>> | undefined): string {
+  const partes = (Object.keys(ESPECIALIDADES_INFO) as Especialidade[])
+    .filter((e) => (pontos?.[e] ?? 0) > 0)
+    .map((e) => `${ESPECIALIDADES_INFO[e].icone} +${Math.round((pontos![e] ?? 0) * BALANCEAMENTO.herois.bonusPorPonto[e] * 100)}% ${ESPECIALIDADES_INFO[e].nome.toLowerCase()}`);
+  return partes.length > 0 ? partes.join(' · ') : 'sem bônus ainda';
+}
 
 /** Raças: nome, plural (para "os orcs") e o resumo da vantagem e da desvantagem. */
 export const RACAS_INFO: Record<Raca, { nome: string; plural: string; icone: string; vantagem: string; desvantagem: string }> = {

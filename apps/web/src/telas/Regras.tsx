@@ -269,22 +269,25 @@ export default function Regras() {
 
       <Secao icone="🎖️" titulo="Herói">
         <p>
-          Com o Quartel construído, recrute <b>um herói</b> por temporada ({custo(B.herois.custoRecrutar)}): você escolhe o nome e a
-          especialidade, que não muda depois. Ele ocupa 1 de população, não come e <b>nunca morre</b>.
+          Com o Quartel construído, recrute <b>um herói</b> por temporada ({custo(B.herois.custoRecrutar)}): você escolhe o nome. Ele
+          ocupa 1 de população, não come e <b>nunca morre</b>. Começa <b>sem bônus</b>: cada nível acima do 1 dá um <b>ponto</b> para
+          gastar num atributo, até {B.herois.pontosMaximosPorAtributo} em cada:
         </p>
         <ul className="space-y-1">
           {TIPOS_ESPECIALIDADE.map((e) => (
             <li key={e}>
               <Icone de={ESPECIALIDADES_INFO[e].icone} /> <b>{ESPECIALIDADES_INFO[e].nome}:</b> {ESPECIALIDADES_INFO[e].descricao} +
-              {pct(B.herois.bonusPorNivel[e])} por nível, até {pct(B.herois.bonusPorNivel[e] * B.herois.nivelMaximo)}.
+              {pct(B.herois.bonusPorPonto[e])} por ponto, até {pct(B.herois.bonusPorPonto[e] * B.herois.pontosMaximosPorAtributo)}.
             </li>
           ))}
         </ul>
         <p>
-          O intendente rende sempre, mesmo parado na cidade; os outros só ajudam na marcha ou no território e arriscam ferimento, por
-          isso dão mais por nível. Para subir até o nível {B.herois.nivelMaximo}, ele treina pagando ouro (do nível 2 por {num(custoTreinoHeroi(2).ouro)} <Icone de="🪙" /> ao nível{' '}
-          {B.herois.nivelMaximo} por {num(custoTreinoHeroi(B.herois.nivelMaximo).ouro)} <Icone de="🪙" />), em qualquer território onde estiver parado, menos
-          em marcha; enquanto treina, fica ocupado.
+          Ele sobe de nível de dois jeitos. <b>Treinando</b> (o caminho seguro), pagando comida, madeira e ouro (do nível 2 por{' '}
+          {custo(custoTreinoHeroi(2))} ao nível {B.herois.nivelMaximo} por {custo(custoTreinoHeroi(B.herois.nivelMaximo))}), em qualquer
+          território onde estiver parado; enquanto treina, fica ocupado. Ou <b>lutando</b>: ganha 1 de experiência por inimigo abatido e
+          +{B.herois.experiencia.porVitoriaJogador} vencendo um jogador (+{B.herois.experiencia.porVitoriaBarbaro} contra bárbaros e
+          hordas); com {B.herois.experiencia.experienciaPorNivel} × o nível atual de experiência, sobe um nível de graça. Trocar os pontos
+          custa {custo(B.herois.redistribuir.custo)} e deixa o herói {B.herois.redistribuir.horas} h treinando.
         </p>
         <p>
           Para levá-lo numa marcha, marque a opção ao mandar tropas do território onde ele está (ele nunca vai sozinho). Se o exército dele

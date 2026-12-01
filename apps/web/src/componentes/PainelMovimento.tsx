@@ -83,7 +83,7 @@ export default function PainelMovimento({ dados, origemId, meuId, agora, onVolta
   const comHeroi = !reforco && levarHeroi && heroi?.territorioId === origemId;
   // Raça (o anão anda mais devagar) mais o herói desbravador.
   const bonusVelocidade =
-    efeitosRaca(dados.racas.get(meuId)).velocidade + (comHeroi && heroi.especialidade === 'desbravador' ? bonusHeroi(heroi.nivel, 'desbravador') : 0);
+    efeitosRaca(dados.racas.get(meuId)).velocidade + (comHeroi && heroi ? bonusHeroi(heroi, 'desbravador') : 0);
   // Estrada pronta na saída e na chegada: o reforço anda mais rápido.
   const pelaEstrada = reforco
     ? 1

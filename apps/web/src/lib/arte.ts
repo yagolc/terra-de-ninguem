@@ -38,9 +38,9 @@ export function imagemDoPovoado(tipo: TipoPovoado, nivel: number): string | null
   return ARTE[`vila-${Math.min(3, Math.max(1, nivel))}`] ?? null;
 }
 
-/** Retrato do herói pela especialidade. */
-export function imagemDoHeroi(especialidade: Especialidade): string | null {
-  return ARTE[`heroi-${especialidade}`] ?? null;
+/** Retrato do herói pelo atributo principal (sem pontos ainda, o de ataque). */
+export function imagemDoHeroi(atributo: Especialidade | null): string | null {
+  return ARTE[`heroi-${atributo ?? 'comandante'}`] ?? null;
 }
 
 /** Pet da cidade (pet-<tipo>). */

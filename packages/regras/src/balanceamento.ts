@@ -340,22 +340,34 @@ export const BALANCEAMENTO = {
 
   /** Heróis: um por jogador na temporada, com nome e especialidade; o ouro do treino é o ralo da economia. */
   herois: {
-    custoRecrutar: { comida: 0, madeira: 0, ouro: 300 },
+    /** Recrutar custa um pouco de cada recurso (até a temporada 5, 300 de ouro). */
+    custoRecrutar: { comida: 150, madeira: 100, ouro: 100 },
     nivelQuartelMinimo: 1,
     nivelMaximo: 10,
     /**
-     * Bônus da especialidade por nível (0,02 = +2% por nível, +20% no nível 10). O intendente rende sempre, parado
-     * na cidade; os de guerra só ajudam na marcha ou no território e arriscam ferimento, por isso valem mais.
+     * Herói por pontos (desde a temporada 6): começa sem bônus e cada nível acima do 1 dá um ponto para um atributo,
+     * até `pontosMaximosPorAtributo` em cada. Bônus por ponto: ataque (nas marchas em que ele vai), defesa (no território
+     * onde está), velocidade (marchas), carga (saque) e administração (produção e crescimento na cidade; noutro
+     * território, `multiplicadorIntendenteTerritorio` vezes, só no recurso dele).
      */
-    bonusPorNivel: { comandante: 0.03, castelao: 0.04, desbravador: 0.04, saqueador: 0.04, intendente: 0.02 } satisfies Record<
+    bonusPorPonto: { comandante: 0.04, castelao: 0.05, desbravador: 0.05, saqueador: 0.05, intendente: 0.03 } satisfies Record<
       Especialidade,
       number
     >,
-    /** Treino para o nível n: ouro = ouroBase × crescimentoOuro^(n−2); tempo = minutosBase × crescimentoTempo^(n−2). */
-    treino: { ouroBase: 200, crescimentoOuro: 1.5, minutosBase: 60, crescimentoTempo: 1.3 },
+    pontosMaximosPorAtributo: 5,
+    /** Treino para o nível n: cada recurso = base × crescimento^(n−2); tempo = minutosBase × crescimentoTempo^(n−2). */
+    treino: { base: { comida: 150, madeira: 150, ouro: 80 }, crescimento: 1.4, minutosBase: 60, crescimentoTempo: 1.3 },
+    /** Trocar os pontos: custa isto e deixa o herói treinando por `horas`. */
+    redistribuir: { custo: { comida: 200, madeira: 200, ouro: 100 }, horas: 2 },
+    /**
+     * Experiência de batalha: 1 por inimigo abatido, mais `porVitoriaJogador` vencendo um jogador ou `porVitoriaBarbaro`
+     * vencendo bárbaros e hordas. Sobe um nível de graça a cada `experienciaPorNivel` × nível atual (o treino é o
+     * caminho seguro; a guerra, o arriscado).
+     */
+    experiencia: { porVitoriaJogador: 5, porVitoriaBarbaro: 2, experienciaPorNivel: 10 },
     /** Horas fora de combate depois de perder uma batalha (ele nunca morre). */
     feridoHoras: 6,
-    /** O intendente fora da cidade rende este múltiplo do bônus, só no recurso daquele território. */
+    /** A administração fora da cidade rende este múltiplo do bônus, só no recurso daquele território. */
     multiplicadorIntendenteTerritorio: 2,
     nomeMinimo: 2,
     nomeMaximo: 20,

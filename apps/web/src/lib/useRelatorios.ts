@@ -6,7 +6,8 @@ import { buscarReconhecimentos, type Reconhecimento } from './useMapa';
 import { cidadesNaTemporada, temporadaEmAndamento } from './salas';
 import { supabase } from './supabase';
 
-export type HeroiNoRelatorio = { nome: string; especialidade: Especialidade; nivel: number; ferido: boolean };
+/** Herói num relatório: `especialidade` é o atributo principal (ou a especialidade, nas temporadas antigas); `pontos` desde a 6. */
+export type HeroiNoRelatorio = { nome: string; especialidade: Especialidade | null; nivel: number; pontos?: Partial<Record<Especialidade, number>>; ferido: boolean };
 
 /** Formato de `relatorios.dados`, gravado pela função resolver-marchas. */
 export type DadosBatalha = {

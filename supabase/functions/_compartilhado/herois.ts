@@ -1,6 +1,6 @@
 // Ler e mover o herói de um jogador. Usado pela função `cidade` (recrutar, treinar, marchar) e pela
 // `resolver-marchas` (batalhas, voltas e batedores). Tudo dentro da transação de quem chama.
-import type { Especialidade, Heroi } from '../../../packages/regras/src/index.ts';
+import { atributoPrincipal, experienciaDaBatalha, ganharExperiencia, lerPontos, type Heroi } from '../../../packages/regras/src/index.ts';
 import type { Transacao } from './db.ts';
 
 export type HeroiSalvo = Heroi & { id: string; jogadorId: string };
@@ -9,8 +9,9 @@ type LinhaHeroi = {
   id: string;
   jogador_id: string;
   nome: string;
-  especialidade: Especialidade;
   nivel: number;
+  pontos: unknown;
+  experiencia: number;
   territorio_id: string | null;
   marcha_id: string | null;
   treino_pronto_em: Date | null;
@@ -23,8 +24,9 @@ function converter(l: LinhaHeroi | undefined): HeroiSalvo | null {
     id: l.id,
     jogadorId: l.jogador_id,
     nome: l.nome,
-    especialidade: l.especialidade,
     nivel: l.nivel,
+    pontos: lerPontos(l.pontos),
+    experiencia: l.experiencia,
     territorioId: l.territorio_id,
     marchaId: l.marcha_id,
     treinoProntoEm: l.treino_pronto_em?.getTime() ?? null,
@@ -35,7 +37,7 @@ function converter(l: LinhaHeroi | undefined): HeroiSalvo | null {
 /** O herói do jogador na temporada (travado até o fim da transação), ou null. */
 export async function heroiDoJogador(tx: Transacao, temporadaId: string, jogadorId: string): Promise<HeroiSalvo | null> {
   const [linha] = await tx<LinhaHeroi[]>`
-    select id, jogador_id, nome, especialidade, nivel, territorio_id, marcha_id, treino_pronto_em, ferido_ate
+    select id, jogador_id, nome, nivel, pontos, experiencia, territorio_id, marcha_id, treino_pronto_em, ferido_ate
       from herois where temporada_id = ${temporadaId} and jogador_id = ${jogadorId}
        for update`;
   return converter(linha);
@@ -44,7 +46,7 @@ export async function heroiDoJogador(tx: Transacao, temporadaId: string, jogador
 /** O herói parado num território (travado), ou null. */
 export async function heroiNoTerritorio(tx: Transacao, territorioId: string): Promise<HeroiSalvo | null> {
   const [linha] = await tx<LinhaHeroi[]>`
-    select id, jogador_id, nome, especialidade, nivel, territorio_id, marcha_id, treino_pronto_em, ferido_ate
+    select id, jogador_id, nome, nivel, pontos, experiencia, territorio_id, marcha_id, treino_pronto_em, ferido_ate
       from herois where territorio_id = ${territorioId}
        for update`;
   return converter(linha);
@@ -65,7 +67,26 @@ export async function posicionarHeroi(
   }
 }
 
-/** Como o herói aparece nos relatórios (de batalha e de batedor). */
+/**
+ * Como o herói aparece nos relatórios (de batalha e de batedor): nome, nível, pontos e o atributo principal (no campo
+ * `especialidade`, que o site antigo também lê).
+ */
 export function heroiNoRelatorio(h: HeroiSalvo, ferido = false) {
-  return { nome: h.nome, especialidade: h.especialidade, nivel: h.nivel, ferido };
+  return { nome: h.nome, especialidade: atributoPrincipal(h), nivel: h.nivel, pontos: h.pontos, ferido };
+}
+
+/**
+ * O herói lutou: ganha experiência pelos inimigos abatidos e pela vitória e sobe os níveis que ela pagar (cada nível
+ * dá um ponto livre). Devolve quantos níveis subiu.
+ */
+export async function darExperiencia(
+  tx: Transacao,
+  heroi: HeroiSalvo,
+  batalha: { abatidos: number; venceu: boolean; contraJogador: boolean },
+): Promise<number> {
+  const ganho = experienciaDaBatalha(batalha);
+  if (ganho === 0) return 0;
+  const depois = ganharExperiencia(heroi, ganho);
+  await tx`update herois set nivel = ${depois.nivel}, experiencia = ${depois.experiencia} where id = ${heroi.id}`;
+  return depois.nivel - heroi.nivel;
 }

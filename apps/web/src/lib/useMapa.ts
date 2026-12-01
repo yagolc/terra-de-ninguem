@@ -1,6 +1,7 @@
 import {
   CORES_JOGADORES,
   exercito,
+  lerPontos,
   relogioDoObjetivo,
   somarExercitos,
   type Especialidade,
@@ -121,7 +122,7 @@ export type Reconhecimento = {
   estrutura: TipoEstrutura | null;
   estruturaPronta: boolean;
   /** Herói que o batedor viu no território, se havia um. */
-  heroi: { nome: string; especialidade: Especialidade; nivel: number } | null;
+  heroi: { nome: string; especialidade: Especialidade | null; nivel: number; pontos?: Partial<Record<Especialidade, number>> } | null;
   observadoEm: number;
   disponivelEm: number;
   lido: boolean;
@@ -224,7 +225,7 @@ type LinhaReconhecimento = {
   cavalaria: number;
   estrutura: TipoEstrutura | null;
   estrutura_pronta: boolean;
-  heroi: { nome: string; especialidade: Especialidade; nivel: number } | null;
+  heroi: { nome: string; especialidade: Especialidade | null; nivel: number; pontos?: Partial<Record<Especialidade, number>> } | null;
   observado_em: string;
   disponivel_em: string;
   lido: boolean;
@@ -376,12 +377,13 @@ async function buscarMapa(): Promise<DadosMapa | null> {
       .returns<LinhaPovoado[]>(),
     supabase
       .from('herois')
-      .select('nome, especialidade, nivel, territorio_id, marcha_id, treino_pronto_em, ferido_ate')
+      .select('nome, nivel, pontos, experiencia, territorio_id, marcha_id, treino_pronto_em, ferido_ate')
       .eq('temporada_id', temporada.id)
       .maybeSingle<{
         nome: string;
-        especialidade: Especialidade;
         nivel: number;
+        pontos: unknown;
+        experiencia: number;
         territorio_id: string | null;
         marcha_id: string | null;
         treino_pronto_em: string | null;
@@ -569,8 +571,9 @@ async function buscarMapa(): Promise<DadosMapa | null> {
     })),
     heroi: heroi.data && {
       nome: heroi.data.nome,
-      especialidade: heroi.data.especialidade,
       nivel: heroi.data.nivel,
+      pontos: lerPontos(heroi.data.pontos),
+      experiencia: heroi.data.experiencia,
       territorioId: heroi.data.territorio_id,
       marchaId: heroi.data.marcha_id,
       treinoProntoEm: data(heroi.data.treino_pronto_em),

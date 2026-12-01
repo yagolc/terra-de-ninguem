@@ -17,7 +17,7 @@ import {
   type Raca,
 } from '../../../packages/regras/src/index.ts';
 import { sql, type Transacao } from '../_compartilhado/db.ts';
-import { heroiDoJogador, heroiNoRelatorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
+import { darExperiencia, heroiDoJogador, heroiNoRelatorio, posicionarHeroi, type HeroiSalvo } from '../_compartilhado/herois.ts';
 
 /** Marchas que podem se encontrar: as que levam tropas para a frente (não batedores nem tropas voltando para casa). */
 const TIPOS_QUE_LUTAM = ['saque', 'conquista', 'movimento', 'reforco'];
@@ -97,7 +97,7 @@ async function resolverEncontro(idA: string, idB: string): Promise<boolean> {
     const racaDe = (id: string) => efeitosRaca(racas.find((r) => r.jogador_id === id)?.raca ?? null);
     const heroiAtacante = await heroiDaMarcha(tx, atacante);
     const heroiDefensor = await heroiDaMarcha(tx, defensor);
-    const comandante = (h: HeroiSalvo | null) => (h?.especialidade === 'comandante' ? bonusHeroi(h.nivel, 'comandante') : 0);
+    const comandante = (h: HeroiSalvo | null) => (h ? bonusHeroi(h, 'comandante') : 0);
 
     const batalha = resolverBatalha({
       atacante: tropasDa(atacante),
@@ -127,6 +127,13 @@ async function resolverEncontro(idA: string, idB: string): Promise<boolean> {
          where id = ${vencedor.id}`;
     }
     await darMeiaVolta(tx, perdedor, sobreviventesPerdedor, quando);
+    // Experiência dos heróis que estavam nas marchas.
+    if (heroiAtacante) {
+      await darExperiencia(tx, heroiAtacante, { abatidos: totalUnidades(batalha.perdasDefensor), venceu: atacanteVenceu, contraJogador: true });
+    }
+    if (heroiDefensor) {
+      await darExperiencia(tx, heroiDefensor, { abatidos: totalUnidades(batalha.perdasAtacante), venceu: !atacanteVenceu, contraJogador: true });
+    }
     // O herói de quem perdeu volta ferido para a cidade dele.
     const heroiPerdedor = atacanteVenceu ? heroiDefensor : heroiAtacante;
     if (heroiPerdedor) {

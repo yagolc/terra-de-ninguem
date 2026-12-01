@@ -4,12 +4,13 @@ import {
   analisarDefesa,
   bonusDefesaRaca,
   bonusHeroi,
+  lerPontos,
   totalUnidades,
   type Raca,
   type TipoUnidade,
 } from '@terra/regras';
 import type { Reconhecimento } from '../lib/useMapa';
-import { ESPECIALIDADES_INFO, ESTRUTURAS_INFO, RACAS_INFO, TERRENOS_INFO, UNIDADES_INFO, formatarDuracao } from '../lib/textos';
+import { ESPECIALIDADES_INFO, ESTRUTURAS_INFO, RACAS_INFO, TERRENOS_INFO, UNIDADES_INFO, formatarDuracao, resumoDoHeroi } from '../lib/textos';
 import Icone from './Icone';
 
 type Props = {
@@ -43,8 +44,12 @@ export default function InfoReconhecimento({ reconhecimento, agora, nomeDono, ci
   const { tropas, terreno, muralha, estrutura, estruturaPronta } = reconhecimento;
   const palicada = estrutura === 'palicada' && estruturaPronta;
   const heroi = reconhecimento.heroi;
-  // Castelão visto pelo batedor: conta como se estivesse livre (pode estar ferido, mas é melhor sobrar tropa).
-  const bonusDefesa = heroi?.especialidade === 'castelao' ? bonusHeroi(heroi.nivel, 'castelao') : 0;
+  // Defesa do herói visto pelo batedor: conta como se estivesse livre (pode estar ferido, mas é melhor sobrar tropa).
+  const bonusDefesa = heroi?.pontos
+    ? bonusHeroi({ pontos: lerPontos(heroi.pontos) }, 'castelao')
+    : heroi?.especialidade === 'castelao'
+      ? 0.04 * heroi.nivel
+      : 0;
   const defesaRaca = bonusDefesaRaca(racaDono, terreno);
   const analise = analisarDefesa({ defensor: tropas, terreno, nivelMuralha: muralha, palicada, cidadeLivre, bonusDefesa: bonusDefesa + defesaRaca });
   // Da melhor opção para a pior.
@@ -57,7 +62,7 @@ export default function InfoReconhecimento({ reconhecimento, agora, nomeDono, ci
   if (racaDono && defesaRaca !== 0) {
     efeitos.push(`${RACAS_INFO[racaDono].icone} ${RACAS_INFO[racaDono].nome.toLowerCase()}: defesa ${defesaRaca > 0 ? '+' : '−'}${Math.round(Math.abs(defesaRaca) * 100)}%`);
   }
-  if (bonusDefesa > 0) efeitos.push(`🛡️ herói castelão: defesa +${Math.round(bonusDefesa * 100)}%`);
+  if (bonusDefesa > 0) efeitos.push(`🛡️ herói: defesa +${Math.round(bonusDefesa * 100)}%`);
   if (cidadeLivre) efeitos.push(`⚖️ cidade livre: defesa +${Math.round(BALANCEAMENTO.povoados.cidadeLivre.bonusDefesa * 100)}%`);
   const idade = agora - reconhecimento.observadoEm;
 
@@ -86,8 +91,8 @@ export default function InfoReconhecimento({ reconhecimento, agora, nomeDono, ci
       </p>
       {heroi && (
         <p className="text-xs">
-          <Icone de="🎖️" /> Herói: {heroi.nome} (<Icone de={ESPECIALIDADES_INFO[heroi.especialidade].icone} /> {ESPECIALIDADES_INFO[heroi.especialidade].nome} nível{' '}
-          {heroi.nivel})
+          <Icone de="🎖️" /> Herói: {heroi.nome} (nível {heroi.nivel} ·{' '}
+          {heroi.pontos ? resumoDoHeroi(heroi.pontos) : heroi.especialidade ? ESPECIALIDADES_INFO[heroi.especialidade].nome : ''})
         </p>
       )}
       {totalUnidades(tropas) > 0 && (

@@ -13,6 +13,13 @@ Lista das mudanças para mandar aos jogadores. Cada temporada nova ganha uma se�
 
 - **💰 Acordo comercial:** nova proposta por carta, de **12 a 72 h**. Aceito, vocês dois ganham **ouro por hora**: quanto mais longe as cidades, mais rende (de 6 a 20 por hora). Só rende enquanto houver **rota** de uma cidade à outra passando só por terras de vocês dois: território neutro, bárbaro ou de outro jogador no meio corta a rota, e a renda para até reconectar. Por isso, expandam-se um em direção ao outro e defendam o caminho. É **público**: todos veem a rota tracejada no mapa e o 💰 na legenda. Cada um tem no máximo **2** acordos, e **atacar o parceiro rompe o acordo na hora** (o outro recebe aviso).
 
+### Herói
+
+- **🎖️ Herói por pontos:** o herói não tem mais especialidade fixa. Ele começa **sem bônus**, e cada nível acima do 1 dá **um ponto** para gastar em **ataque** (+4% por ponto), **defesa** (+5%), **velocidade** (+5%), **carga** (+5%) ou **administração** (+3% de produção e crescimento), até 5 pontos em cada. Dá para misturar, por exemplo ataque e velocidade.
+- **Experiência de batalha:** o herói ganha 1 de experiência por inimigo abatido e +5 vencendo um jogador (+2 contra bárbaros e hordas). Com 10 × o nível atual, sobe um nível de graça. Perder também dá experiência pelos abatidos, mas ele volta ferido.
+- **Treino mais barato em ouro:** recrutar custa 150 de comida, 100 de madeira e 100 de ouro (eram 300 de ouro), e o treino de cada nível usa comida, madeira e ouro (do 2 ao 10, uns 4 mil de ouro, contra 15 mil antes). O treino é o caminho seguro; a guerra, o arriscado.
+- **Trocar os pontos:** custa 200 de comida, 200 de madeira e 100 de ouro e deixa o herói 2 h treinando.
+
 ### Exército e territórios
 
 - **🛡️ Milícia local:** todo território seu fora da cidade principal tem lanceiros que o defendem, sem ocupar população nem comer. Quem conquista começa com **3**, e a milícia ganha mais 1 a cada **6 h** de posse, até **8**. As baixas numa batalha só voltam com o tempo, e quem toma o território recomeça do 3. O painel do território mostra quantos são, e o batedor também os conta. Na temporada 5, 59% dos territórios tomados de jogadores estavam vazios; agora tomar um pede um ataque de verdade.

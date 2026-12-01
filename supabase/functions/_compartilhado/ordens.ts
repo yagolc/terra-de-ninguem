@@ -8,6 +8,7 @@ import {
   efeitosRaca,
   encontroDoPombo,
   exercito,
+  lerPontos,
   posicaoDaMarcha,
   verificarAtaque,
   verificarOrdem,
@@ -171,10 +172,10 @@ async function aplicarOrdem(id: string): Promise<boolean> {
     const [cidade] = await tx<{ raca: Parameters<typeof efeitosRaca>[0] }[]>`
       select raca from cidades where temporada_id = ${m.temporada_id} and jogador_id = ${m.jogador_id}`;
     const [heroi] = m.heroi_id
-      ? await tx<{ especialidade: string; nivel: number }[]>`select especialidade, nivel from herois where id = ${m.heroi_id}`
+      ? await tx<{ pontos: unknown }[]>`select pontos from herois where id = ${m.heroi_id}`
       : [];
     const bonus =
-      efeitosRaca(cidade?.raca ?? null).velocidade + (heroi?.especialidade === 'desbravador' ? bonusHeroi(heroi.nivel, 'desbravador') : 0);
+      efeitosRaca(cidade?.raca ?? null).velocidade + (heroi ? bonusHeroi({ pontos: lerPontos(heroi.pontos) }, 'desbravador') : 0);
     const tropas = exercito({ lanceiro: m.lanceiro, arqueiro: m.arqueiro, cavalaria: m.cavalaria });
     const chegada = quando + duracaoMarchaMs(aqui, centros.get(destinoNovo)!, tropas, bonus);
     if (m.ordem === 'recuar') {
