@@ -40,6 +40,7 @@ export const MENSAGENS_TREINO: Record<MotivoRecusaTreino, string> = {
   sem_quartel: 'Construa um Quartel primeiro.',
   recursos_insuficientes: 'Recursos insuficientes.',
   populacao_insuficiente: 'Não há habitantes livres suficientes.',
+  quartel_cheio: 'O Quartel não tem vaga para tantos soldados: evolua o Quartel ou perca alguns em batalha.',
 };
 
 export const MENSAGENS_ATAQUE: Record<MotivoRecusaAtaque, string> = {

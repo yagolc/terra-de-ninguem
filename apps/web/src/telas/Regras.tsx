@@ -130,7 +130,9 @@ export default function Regras() {
         <p>
           Cada soldado come {B.unidades.lanceiro.consumoComidaHora} <Icone de="🌾" /> por hora (a cavalaria, {B.unidades.cavalaria.consumoComidaHora})
           e recebe um <b>soldo</b> de {num(B.unidades.lanceiro.soldoOuroHora)} <Icone de="🪙" /> por hora (a cavalaria, {num(B.unidades.cavalaria.soldoOuroHora)}).
-          Se a comida ou o ouro não sustentarem o exército, {pct(B.desercaoHora)} do excedente deserta por hora. Além disso,{' '}
+          O <b>Quartel limita o tamanho do exército</b>: {B.treino.vagasBase + B.treino.vagasPorNivel} vagas no nível 1 e mais{' '}
+          {B.treino.vagasPorNivel} a cada nível ({B.treino.vagasBase + 10 * B.treino.vagasPorNivel} no 10), contando as tropas paradas, em
+          marcha e em treino (milícias, Guarda Real e herói não ocupam vaga). Se a comida ou o ouro não sustentarem o exército, {pct(B.desercaoHora)} do excedente deserta por hora. Além disso,{' '}
           <b>todo habitante come</b> {num(B.comidaPorHabitanteHora)} <Icone de="🌾" /> por hora; sem comida, o povo para de crescer.
         </p>
       </Secao>

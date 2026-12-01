@@ -133,6 +133,13 @@ export const BALANCEAMENTO = {
     reducaoMaxima: 0.5,
     /** Lotes que podem esperar na fila do quartel (treinados um depois do outro). */
     maxLotesNaFila: 5,
+    /**
+     * Teto do exército pelo Quartel (desde a temporada 6): `vagasBase` + `vagasPorNivel` × nível (Q1 30, Q5 54, Q10 84).
+     * Contam as tropas paradas, em marcha e em treino; milícias, Guarda Real e herói não. O limite real é o menor entre
+     * isso e a população. Com a base 24, o Quartel 1 já conquista o vizinho bárbaro típico.
+     */
+    vagasBase: 24,
+    vagasPorNivel: 6,
   },
 
   batalha: {

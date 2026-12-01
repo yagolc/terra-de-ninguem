@@ -9,6 +9,8 @@ import {
   custoTreino,
   habitantesLivres,
   somarExercitos,
+  soldadosNaConta,
+  vagasDoQuartel,
   totalUnidades,
   verificarTreino,
   type EstadoCidade,
@@ -39,11 +41,11 @@ type Props = {
   onCancelar: (prontoEm: number) => void;
 };
 
-/** Quanto dá para treinar agora, limitado por recursos e habitantes livres. */
-function maximoTreinavel(cidade: EstadoCidade, tipo: TipoUnidade, soldados: number): number {
+/** Quanto dá para treinar agora, limitado por recursos, habitantes livres e vagas do Quartel. */
+function maximoTreinavel(cidade: EstadoCidade, tipo: TipoUnidade, soldados: number, exercito: number): number {
   const custo = BALANCEAMENTO.unidades[tipo].custo;
   const porRecurso = RECURSOS.filter((r) => custo[r] > 0).map((r) => Math.floor(cidade.recursos[r] / custo[r]));
-  return Math.max(0, Math.min(habitantesLivres(cidade, soldados), ...porRecurso));
+  return Math.max(0, Math.min(habitantesLivres(cidade, soldados), vagasDoQuartel(cidade.predios.quartel) - exercito, ...porRecurso));
 }
 
 /** Exército do jogador e treino de tropas no quartel. */
@@ -65,8 +67,20 @@ export default function PainelQuartel({ cidade, tropas, emMarcha, fila, acampame
     );
   }
 
-  const maximo = maximoTreinavel(cidade, tipo, soldados);
-  const verificacao = verificarTreino({ cidade, tipo, quantidade, soldados, fila, agora, ...(destinoAcampamento ? { noAcampamento: { pronto: true } } : {}) });
+  // Tropas paradas, em marcha e em treino: ocupam as vagas do Quartel (o herói não).
+  const exercito = soldadosNaConta(totalUnidades(somarExercitos(tropas, emMarcha)), fila);
+  const vagas = vagasDoQuartel(cidade.predios.quartel);
+  const maximo = maximoTreinavel(cidade, tipo, soldados, exercito);
+  const verificacao = verificarTreino({
+    cidade,
+    tipo,
+    quantidade,
+    soldados,
+    exercito,
+    fila,
+    agora,
+    ...(destinoAcampamento ? { noAcampamento: { pronto: true } } : {}),
+  });
   const custo = custoTreino(tipo, quantidade);
   const atributos = BALANCEAMENTO.unidades[tipo];
   const imagem = imagemDoTreino(tipo);
@@ -83,7 +97,10 @@ export default function PainelQuartel({ cidade, tropas, emMarcha, fila, acampame
           </li>
         ))}
       </ul>
-      <p className="mt-1.5 text-xs text-pergaminho-escuro">
+      <p className={`mt-1.5 text-xs ${exercito >= vagas ? 'text-ouro-claro' : 'text-pergaminho-escuro'}`}>
+        Exército: {exercito}/{vagas} vagas do Quartel{exercito >= vagas ? ' (cheio: evolua o Quartel para treinar mais)' : ''}.
+      </p>
+      <p className="mt-1 text-xs text-pergaminho-escuro">
         {totalUnidades(emMarcha) > 0 && `${totalUnidades(emMarcha)} em marcha, fora de casa. `}
         {totalUnidades(tropas) + totalUnidades(emMarcha) > 0
           ? `Todas comem ${formatarTaxa(consumoComidaHora(somarExercitos(tropas, emMarcha)))} de comida e recebem ${formatarTaxa(soldoOuroHora(somarExercitos(tropas, emMarcha)))} de ouro de soldo por hora.`

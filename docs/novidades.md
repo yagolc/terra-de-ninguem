@@ -15,6 +15,7 @@ Lista das mudanças para mandar aos jogadores. Cada temporada nova ganha uma se�
 
 - **🛡️ Milícia local:** todo território seu fora da cidade principal tem lanceiros que o defendem, sem ocupar população nem comer. Quem conquista começa com **3**, e a milícia ganha mais 1 a cada **6 h** de posse, até **8**. As baixas numa batalha só voltam com o tempo, e quem toma o território recomeça do 3. O painel do território mostra quantos são, e o batedor também os conta. Na temporada 5, 59% dos territórios tomados de jogadores estavam vazios; agora tomar um pede um ataque de verdade.
 
+- **🏹 O Quartel limita o exército:** são **30 vagas** no Quartel 1 e mais **6 a cada nível** (84 no Quartel 10). Contam as tropas paradas, em marcha e em treino; milícias, Guarda Real e herói não ocupam vaga. O painel do Quartel mostra quantas vagas sobram. Antes, com a Casa 10, quase toda a população podia virar soldado.
 - **⚔️ Cerco:** quem é atacado por **2 jogadores diferentes em 12 h** fica sitiado por **12 h**, com **+20% de defesa** em todas as batalhas, já na que abriu o cerco. Todos veem ⚔️ no mapa, na legenda e no painel do território. Não impede a guerra; só tira a vantagem de dois baterem juntos num só. Quem está segurando o objetivo cumprido não entra em cerco.
 
 ### Música (já vale na temporada 5)

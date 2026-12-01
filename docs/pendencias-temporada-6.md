@@ -5,7 +5,7 @@ temporada 6. Mexem no equilíbrio, por isso não entram no meio de uma temporada
 `docs/novidades.md` (seção da temporada 6) e apague daqui.
 
 Já feito para a temporada 6 (está no código, liga sozinho): todo objetivo exige o Centro da Cidade 10, e o Senhor da
-guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043).
+guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas).
 
 ## 2. Reforço aliado (diplomacia)
 
@@ -84,7 +84,7 @@ Pombal um papel militar. Hoje uma marcha enviada não volta nem muda de rumo.
 recrutas baratíssimos e fracos, elites caras e muito mais fortes. Junto com o soldo (item 1), o jogador escolhe entre
 muitos e baratos ou poucos e fortes.
 
-**Teto pelo Quartel: 24 + 6 vagas de soldado por nível** (Q1 30, Q2 36, Q3 42, Q5 54, Q7 66, Q10 84), em
+**[FEITO] Teto pelo Quartel: 24 + 6 vagas de soldado por nível** (Q1 30, Q2 36, Q3 42, Q5 54, Q7 66, Q10 84), em
 `BALANCEAMENTO.quartel.vagasBase`/`vagasPorNivel`. O limite é o **menor** entre o Quartel e a população: os soldados
 continuam sendo habitantes (pilar "cada habitante é trabalhador ou soldado"). Com a Casa 10 (110) sobram pelo menos 26
 trabalhando, o que resolve os "95% no exército". Milícia local, milícia de cidade livre e Guarda Real não ocupam

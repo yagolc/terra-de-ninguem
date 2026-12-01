@@ -21,16 +21,23 @@ export function soldadosNaConta(tropas: number, fila: readonly LoteTreino[]): nu
   return tropas + fila.reduce((soma, lote) => soma + lote.quantidade, 0);
 }
 
+/** Vagas de soldado do Quartel: o tamanho máximo do exército (sem Quartel, nenhuma). */
+export function vagasDoQuartel(nivelQuartel: number): number {
+  if (nivelQuartel < 1) return 0;
+  return BALANCEAMENTO.treino.vagasBase + BALANCEAMENTO.treino.vagasPorNivel * nivelQuartel;
+}
+
 export type MotivoRecusaTreino =
   | 'sem_acampamento'
   | 'quantidade_invalida'
   | 'fila_cheia'
   | 'sem_quartel'
   | 'recursos_insuficientes'
-  | 'populacao_insuficiente';
+  | 'populacao_insuficiente'
+  | 'quartel_cheio';
 
 /**
- * Confere se a cidade pode treinar o lote: precisa de quartel, vaga na fila, recursos e habitantes
+ * Confere se a cidade pode treinar o lote: precisa de quartel, vaga na fila, recursos, vaga no Quartel e habitantes
  * livres. O lote começa quando o último da fila terminar.
  */
 export function verificarTreino(entrada: {
@@ -39,6 +46,8 @@ export function verificarTreino(entrada: {
   quantidade: number;
   /** Soldados do jogador, incluindo os que já estão em treino (`soldadosNaConta`). */
   soldados: number;
+  /** Tropas paradas, em marcha e em treino, sem o herói: o que ocupa vaga do Quartel. Sem ele, vale `soldados`. */
+  exercito?: number;
   fila: readonly LoteTreino[];
   agora: number;
   /** Lote para ficar pronto num acampamento militar: se ele está pronto e é do jogador (`estruturaAtiva`). */
@@ -53,6 +62,7 @@ export function verificarTreino(entrada: {
 
   const custo = custoTreino(tipo, quantidade);
   if (!temRecursos(cidade.recursos, custo)) return { ok: false, motivo: 'recursos_insuficientes' };
+  if ((entrada.exercito ?? soldados) + quantidade > vagasDoQuartel(cidade.predios.quartel)) return { ok: false, motivo: 'quartel_cheio' };
   if (habitantesLivres(cidade, soldados) < quantidade) return { ok: false, motivo: 'populacao_insuficiente' };
 
   const tempoMs = tempoTreinoMs(tipo, quantidade, cidade.predios.quartel);

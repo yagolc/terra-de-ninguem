@@ -97,3 +97,20 @@ describe('verificarTreino', () => {
     }
   });
 });
+
+describe('teto do exército pelo Quartel', () => {
+  it('24 + 6 por nível, e nenhuma vaga sem Quartel', async () => {
+    const { vagasDoQuartel } = await import('./treino.ts');
+    expect(vagasDoQuartel(0)).toBe(0);
+    expect(vagasDoQuartel(1)).toBe(30);
+    expect(vagasDoQuartel(5)).toBe(54);
+    expect(vagasDoQuartel(10)).toBe(84);
+  });
+
+  it('recusa treinar acima das vagas, contando o exército sem o herói', () => {
+    const cidade = { ...cidadeComQuartel(), populacao: 500 };
+    const base = { cidade, tipo: 'lanceiro' as const, soldados: 29, fila: [], agora: 0 };
+    expect(verificarTreino({ ...base, quantidade: 1, exercito: 28 }).ok).toBe(true);
+    expect(verificarTreino({ ...base, quantidade: 3, exercito: 28 })).toEqual({ ok: false, motivo: 'quartel_cheio' });
+  });
+});
