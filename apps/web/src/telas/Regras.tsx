@@ -185,6 +185,12 @@ export default function Regras() {
           A sorte muda a força do atacante em no máximo <b>±{pct(B.batalha.sorteMaxima)}</b>: a estratégia decide. Os defensores que
           sobram num território conquistado recuam para a cidade do dono.
         </p>
+        <p>
+          <b><Icone de="⚔️" /> Encontro na estrada:</b> dois exércitos de jogadores diferentes no mesmo caminho, em sentidos opostos (um
+          vai de A para B e o outro de B para A), lutam onde se cruzam, antes de chegar. É campo aberto: sem muralha, paliçada, milícia
+          nem terreno. Quem vence segue em frente com os sobreviventes; quem perde volta para onde saiu. Quem tem pacto, acesso militar ou
+          acordo comercial em vigor passa direto. Batedores e tropas voltando para casa não lutam.
+        </p>
       </Secao>
 
       <Secao icone="🔭" titulo="Reconhecimento">

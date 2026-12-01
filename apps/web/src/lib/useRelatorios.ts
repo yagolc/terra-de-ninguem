@@ -36,6 +36,10 @@ export type DadosBatalha = {
   miliciaLocal?: number;
   /** O defensor estava sitiado (defesa a mais; desde a temporada 6). */
   cerco?: boolean;
+  /** Encontro na estrada (desde a temporada 6): as duas marchas se cruzaram e lutaram em campo aberto. */
+  encontro?: boolean;
+  /** No encontro, para onde ia o exército de quem "defendeu" (quem já estava na estrada). */
+  destinoDefensor?: string;
   /** Reforços de aliados que defenderam junto (desde a temporada 6). */
   reforcos?: { jogadorId: string; tropas: Exercito; perdas: Exercito }[];
   forcaAtaque: number;
@@ -50,7 +54,7 @@ export type DadosBatalha = {
 
 export type Relatorio = {
   id: string;
-  tipo: 'saque' | 'conquista';
+  tipo: 'saque' | 'conquista' | 'encontro';
   atacante_id: string;
   defensor_id: string | null;
   origem_id: string;

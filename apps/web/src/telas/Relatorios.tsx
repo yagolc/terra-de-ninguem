@@ -164,10 +164,18 @@ export default function Relatorios({ sessao }: { sessao: Session }) {
             const souAtacante = r.atacante_id === meuId;
             const venci = (r.vencedor === 'atacante') === souAtacante;
             const naoLido = souAtacante ? !r.lido_atacante : !r.lido_defensor;
-            const titulo = souAtacante
-              ? `${r.tipo === 'saque' ? 'Saque' : 'Ataque'} a ${nomeTerritorio(r.territorio_id)}`
-              : `${nomesJogadores.get(r.atacante_id) ?? 'Alguém'} atacou ${nomeTerritorio(r.territorio_id)}`;
-            const resumo = r.conquistou
+            const encontro = r.tipo === 'encontro';
+            const outro = nomesJogadores.get(souAtacante ? (r.defensor_id ?? '') : r.atacante_id) ?? 'um inimigo';
+            const titulo = encontro
+              ? `Encontro na estrada com ${outro}`
+              : souAtacante
+                ? `${r.tipo === 'saque' ? 'Saque' : 'Ataque'} a ${nomeTerritorio(r.territorio_id)}`
+                : `${nomesJogadores.get(r.atacante_id) ?? 'Alguém'} atacou ${nomeTerritorio(r.territorio_id)}`;
+            const resumo = encontro
+              ? venci
+                ? 'Vitória em campo aberto: seu exército segue em frente.'
+                : 'Derrota em campo aberto: os sobreviventes voltam para onde saíram.'
+              : r.conquistou
               ? souAtacante
                 ? 'Território conquistado!'
                 : 'Você perdeu o território.'
@@ -193,7 +201,7 @@ export default function Relatorios({ sessao }: { sessao: Session }) {
                   className="flex w-full items-start gap-3 p-4 text-left"
                 >
                   <span className="text-2xl leading-none" aria-hidden>
-                    {souAtacante ? <Icone de="⚔️" /> : <Icone de="🛡️" />}
+                    {souAtacante || encontro ? <Icone de="⚔️" /> : <Icone de="🛡️" />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">
@@ -202,7 +210,10 @@ export default function Relatorios({ sessao }: { sessao: Session }) {
                     </span>
                     <span className={`block text-sm ${venci ? 'text-[#9fd39a]' : 'text-red-300'}`}>{resumo}</span>
                     <span className="block text-xs text-pergaminho-escuro">
-                      {quando.format(new Date(r.criado_em))} · saindo de {nomeTerritorio(r.origem_id)}
+                      {quando.format(new Date(r.criado_em))} ·{' '}
+                      {encontro
+                        ? `você ia para ${nomeTerritorio(souAtacante ? r.territorio_id : (r.dados.destinoDefensor ?? r.origem_id))}`
+                        : `saindo de ${nomeTerritorio(r.origem_id)}`}
                     </span>
                   </span>
                   <span className="text-pergaminho-escuro">{aberto === r.id ? '▲' : '▼'}</span>

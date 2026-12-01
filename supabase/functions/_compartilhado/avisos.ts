@@ -85,6 +85,21 @@ export async function coletarAvisos(tx: Transacao, agora: number): Promise<Aviso
       });
       continue;
     }
+    // Encontro na estrada: os dois lados, cada um com o seu resultado.
+    if (r.tipo === 'encontro') {
+      for (const [jogadorId, ganhou] of [[r.atacante_id, r.vencedor === 'atacante'], [r.defensor_id, r.vencedor === 'defensor']] as const) {
+        if (!jogadorId) continue;
+        avisos.push({
+          ...base,
+          jogadorId,
+          titulo: `⚔️ Encontro na estrada: ${ganhou ? 'vitória' : 'derrota'}`,
+          corpo: ganhou
+            ? 'Seu exército cruzou com um inimigo no caminho, venceu e segue em frente.'
+            : 'Seu exército cruzou com um inimigo no caminho, perdeu e volta com o que sobrou.',
+        });
+      }
+      continue;
+    }
     const venceu = r.vencedor === 'atacante';
     // Pet sequestrado ou resgatado no saque (vai junto no aviso dos dois lados).
     const pet = r.pet ? `${NOME_PET[r.pet.tipo] ?? 'pet'}` : null;

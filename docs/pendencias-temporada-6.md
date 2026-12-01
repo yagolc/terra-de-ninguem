@@ -5,7 +5,7 @@ temporada 6. Mexem no equilíbrio, por isso não entram no meio de uma temporada
 `docs/novidades.md` (seção da temporada 6) e apague daqui.
 
 Já feito para a temporada 6 (está no código, liga sozinho): todo objetivo exige o Centro da Cidade 10, e o Senhor da
-guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas); reforço aliado (item 2, migration 0044); acordo comercial com rota (5a, migration 0045).
+guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas); reforço aliado (item 2, migration 0044); acordo comercial com rota (5a, migration 0045); cerco opcional por sala (0046); encontro na estrada (item 8, caso simples do mesmo caminho em sentidos opostos, migration 0047).
 
 ## 5. Pacote de economia: a comida ganha função e o ouro vem de negociar
 
@@ -85,29 +85,6 @@ rota comercial que pode ser cortada, cerco); simular antes de fixar o ×2,5. O s
 recruta é sempre melhor); dá para dar a ele uma vantagem depois (treino mais rápido). É a mudança mais trabalhosa da
 lista: tropas, marchas, fila de treino, relatórios, batedor, `analisarDefesa` e telas passam a guardar a qualidade
 além do tipo. Alternativa mais leve, se pesar demais: veterania (tropas que vencem batalhas ficam mais fortes).
-
-## 8. Encontro na estrada
-
-**Problema (17/11/2026):** um exército sai do território A para atacar B; em resposta, o dono de B manda o dele para A,
-que ficou vazio. Hoje as duas marchas passam uma pela outra sem lutar.
-
-**Proposta:** duas marchas inimigas que fazem **o mesmo caminho em sentidos opostos** (A→B e B→A, entre os mesmos dois
-territórios) e se cruzam no tempo **se encontram e lutam no meio do caminho**, antes de qualquer uma chegar.
-- **Campo aberto:** sem muralha, paliçada nem bônus de terreno para ninguém.
-- **Quem luta:** tropas e heróis dos dois lados, com a mesma fórmula (`resolverBatalha`, sorte ±10%, perdedor perde 70%).
-- **Depois:** quem vence segue para o destino com os sobreviventes (e luta de novo lá se houver defesa); quem perde
-  volta com o que sobrou para onde saiu. Relatório "⚔️ Encontro na estrada" para os dois (tipo novo em `relatorios`),
-  com aviso no celular.
-- **Não lutam:** quem tem pacto de não agressão (passam um pelo outro) e batedores (marchas de reconhecimento).
-- **Tática de defesa:** com a torre vendo o ataque vindo de A, o defensor manda tropas de B para A pelo mesmo caminho:
-  intercepta o ataque em campo aberto ou acerta A vazio. Quem ataca pensa duas vezes antes de esvaziar a origem.
-- **Cálculo:** as marchas andam em linha reta entre os centros; o encontro é o instante em que as posições coincidem no
-  segmento, se as duas estiverem na estrada nesse instante (regra pura, por exemplo `encontroDeMarchas`, com teste).
-  O `resolver-marchas` confere a cada minuto os pares de marchas opostas e resolve a batalha no horário do encontro,
-  antes das chegadas.
-- **Com as ordens por pombo (item 6):** marcha redirecionada muda de segmento; aí a regra vira "caminhos que se cruzam"
-  (interseção de segmentos no tempo). Começar pelo caso simples (mesmo caminho, sentidos opostos) e generalizar junto
-  com o item 6.
 
 ## 9. Herói por pontos, com experiência de batalha
 

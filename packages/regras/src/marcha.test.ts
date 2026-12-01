@@ -48,3 +48,38 @@ describe('aleatório com semente', () => {
     expect(sementeDeTexto('marcha-1')).not.toBe(sementeDeTexto('marcha-2'));
   });
 });
+
+describe('encontro na estrada', () => {
+  it('marchas iguais saindo juntas se encontram no meio do tempo', async () => {
+    const { encontroNaEstrada, fracaoDoCaminho } = await import('./marcha.ts');
+    const t = encontroNaEstrada({ partida: 0, chegada: 100 }, { partida: 0, chegada: 100 });
+    expect(t).toBe(50);
+    expect(fracaoDoCaminho({ partida: 0, chegada: 100 }, t!)).toBe(0.5);
+  });
+
+  it('a mais rápida anda mais até o encontro', async () => {
+    const { encontroNaEstrada, fracaoDoCaminho } = await import('./marcha.ts');
+    const a = { partida: 0, chegada: 50 };
+    const b = { partida: 0, chegada: 100 };
+    const t = encontroNaEstrada(a, b)!;
+    // A anda o dobro: encontra B a 2/3 do caminho a partir de X.
+    expect(fracaoDoCaminho(a, t)).toBeCloseTo(2 / 3);
+    expect(1 - fracaoDoCaminho(b, t)).toBeCloseTo(2 / 3);
+  });
+
+  it('não se encontram se uma chegou antes de a outra sair', async () => {
+    const { encontroNaEstrada } = await import('./marcha.ts');
+    expect(encontroNaEstrada({ partida: 0, chegada: 100 }, { partida: 150, chegada: 250 })).toBeNull();
+    expect(encontroNaEstrada({ partida: 200, chegada: 300 }, { partida: 0, chegada: 100 })).toBeNull();
+  });
+
+  it('a que sai depois encontra a outra perto da origem dela', async () => {
+    const { encontroNaEstrada, fracaoDoCaminho } = await import('./marcha.ts');
+    const a = { partida: 0, chegada: 100 };
+    const b = { partida: 80, chegada: 180 };
+    const t = encontroNaEstrada(a, b)!;
+    expect(t).toBeGreaterThanOrEqual(80);
+    expect(t).toBeLessThanOrEqual(100);
+    expect(fracaoDoCaminho(a, t)).toBeCloseTo(1 - fracaoDoCaminho(b, t));
+  });
+});

@@ -56,6 +56,7 @@ import { fimDoPacto } from '../_compartilhado/pombos.ts';
 import { avisarJogadores } from '../_compartilhado/avisos.ts';
 import { cuidarDosAusentes } from '../_compartilhado/ausencia.ts';
 import { resposta } from '../_compartilhado/http.ts';
+import { resolverEncontros } from './encontros.ts';
 import { cuidarDasHordas } from './hordas.ts';
 
 type Marcha = {
@@ -593,6 +594,8 @@ Deno.serve(async (req) => {
     ) p where n <= 50 order by chegada_em`;
   let resolvidas = 0;
   const erros: string[] = [];
+  // Encontros na estrada primeiro: marchas inimigas que se cruzaram lutam antes de chegar.
+  for (const temporadaId of temporadasAtivas) resolvidas += await resolverEncontros(temporadaId, erros);
   for (const { id } of pendentes) {
     try {
       if (await resolverMarcha(id)) resolvidas++;
