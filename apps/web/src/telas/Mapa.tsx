@@ -2,6 +2,7 @@ import { TIPOS_UNIDADE, monopolioComercial, totalUnidades } from '@terra/regras'
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import PainelAtaque from '../componentes/PainelAtaque';
+import OrdemDaMarcha from '../componentes/OrdemDaMarcha';
 import PainelMovimento from '../componentes/PainelMovimento';
 import PainelTerritorio from '../componentes/PainelTerritorio';
 import CanvasMapa from '../mapa/CanvasMapa';
@@ -271,6 +272,16 @@ export default function Mapa({ sessao }: { sessao: Session }) {
                       .join(' ')}
                     {' · '}
                     <span className="tabular-nums">{falta > 0 ? formatarDuracao(falta) : 'chegando…'}</span>
+                    <OrdemDaMarcha
+                      dados={dados}
+                      marcha={m}
+                      meuId={meuId}
+                      agora={agora}
+                      onEnviada={(mensagem) => {
+                        setAviso(mensagem);
+                        void recarregar();
+                      }}
+                    />
                   </li>
                 );
               })}

@@ -9,6 +9,7 @@ import type { MotivoRecusaArauto, MotivoRecusaCompra, MotivoRecusaPresente, Moti
 import type { MotivoRecusaDestruicao, MotivoRecusaEstrada, MotivoRecusaEstrutura } from './estruturas.ts';
 import type { MotivoRecusaMissao } from './missoes.ts';
 import type { MotivoRecusaNome } from './nome.ts';
+import type { MotivoRecusaOrdem } from './ordens.ts';
 import type { MotivoRecusaPerfil } from './perfil.ts';
 import type { MotivoRecusaPet } from './pets.ts';
 import type { MotivoRecusaCarta, MotivoRecusaRespostaPacto } from './pombos.ts';
@@ -112,6 +113,16 @@ export const MENSAGENS_REFORCO: Record<MotivoRecusaReforco, string> = {
 export const MENSAGENS_ACORDO: Record<MotivoRecusaAcordo, string> = {
   acordos_demais: `Cada jogador pode ter no máximo ${BALANCEAMENTO.comercio.acordosMaximos} acordos comerciais ao mesmo tempo.`,
   sem_rota: 'Não há rota entre as duas cidades só por terras de vocês dois. Expandam-se um em direção ao outro.',
+};
+
+export const MENSAGENS_ORDEM: Record<MotivoRecusaOrdem, string> = {
+  ordem_invalida: 'Ordem desconhecida.',
+  sem_pombal: 'Construa o Pombal para mandar ordens às tropas.',
+  pombal_baixo: `Recuar pede o Pombal ${BALANCEAMENTO.pombos.ordens.recuarDesdeNivel}; desviar, o Pombal ${BALANCEAMENTO.pombos.ordens.desviarDesdeNivel}.`,
+  sem_pombos: 'Todos os seus pombos estão voando. Espere um chegar.',
+  marcha_invalida: 'Essa marcha não pode receber essa ordem.',
+  ja_tem_ordem: 'Já há um pombo levando uma ordem para essa marcha.',
+  pombo_tarde: 'O pombo não alcança essas tropas antes de elas chegarem.',
 };
 
 export const MENSAGENS_MISSAO: Record<MotivoRecusaMissao, string> = {

@@ -24,6 +24,7 @@ export * from './pets.ts';
 export * from './pix.ts';
 export * from './pombos.ts';
 export * from './objetivos.ts';
+export * from './ordens.ts';
 export * from './povoados.ts';
 export * from './predios.ts';
 export * from './producao.ts';

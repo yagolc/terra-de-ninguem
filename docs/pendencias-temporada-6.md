@@ -5,7 +5,7 @@ temporada 6. Mexem no equilíbrio, por isso não entram no meio de uma temporada
 `docs/novidades.md` (seção da temporada 6) e apague daqui.
 
 Já feito para a temporada 6 (está no código, liga sozinho): todo objetivo exige o Centro da Cidade 10, e o Senhor da
-guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas); reforço aliado (item 2, migration 0044); acordo comercial com rota (5a, migration 0045); cerco opcional por sala (0046); encontro na estrada (item 8, caso simples do mesmo caminho em sentidos opostos, migration 0047).
+guerra pede 35 vitórias e o Quartel 10; milícia local (item 3, migration 0042); soldo (item 1), câmbio (5b), população come (5c) e bônus de território 20% (5e); cerco (item 4, migration 0043); teto do exército pelo Quartel (item 7, primeira parte; falta a qualidade das tropas); reforço aliado (item 2, migration 0044); acordo comercial com rota (5a, migration 0045); cerco opcional por sala (0046); encontro na estrada (item 8, caso simples do mesmo caminho em sentidos opostos, migration 0047; marchas desviadas por pombo não entram); ordens por pombo (item 6, migration 0048).
 
 ## 5. Pacote de economia: a comida ganha função e o ouro vem de negociar
 
@@ -24,29 +24,6 @@ interceptada por quem está em guerra com quem manda.
 
 O bônus subiu de 10% para 20% (`mapa.bonusTerritorio`). Falta, se o teste pedir: algumas terras especiais por região
 (mina de ouro, celeiro), para disputar lugares específicos do mapa.
-
-## 6. Ordens por pombo (mudar a marcha no caminho)
-
-**Ideia do usuário (17/11/2026):** usar o pombo para mandar ordens a um exército que já está marchando, dando ao
-Pombal um papel militar. Hoje uma marcha enviada não volta nem muda de rumo.
-
-**Como funcionaria:**
-- **Ordens:** *recuar* (o exército volta para onde saiu) e *redirecionar* (novo alvo: um território vizinho do destino
-  original, ou outro que ele alcance pelas regras de ataque). Proposta para valorizar o Pombal: recuar a partir do
-  Pombal 1, redirecionar a partir do Pombal 3.
-- **O pombo precisa alcançar o exército:** sai da cidade do jogador e persegue a marcha. Velocidades atuais: pombo 60
-  léguas/h no Pombal 1 até 120 no 5; exército a pé 20, cavalaria 40. Perseguindo cavalaria, o pombo do Pombal 1 leva
-  4 vezes mais que o do 5 para alcançar. Se a marcha chegar antes do pombo, **a ordem se perde** e a batalha acontece
-  (o jogador recebe "o pombo chegou tarde").
-- **Usa um pombo** do Pombal (`pombosDoPombal`) até entregar a ordem, como uma carta.
-- **Depois da ordem:** o ponto onde o exército estava vira a nova partida; a chegada nova é a distância até o alvo
-  novo dividida pela velocidade do exército. Vale também para marchas de movimento.
-- **Estratégia e blefe:** a torre do alvo original deixa de ver a marcha desviada, e a do alvo novo passa a ver.
-  Dá para fingir um ataque num lugar e virar para outro, com o risco de o pombo não chegar a tempo.
-- **Implementação:** regra pura de encontro (`encontroDoPombo`: instante em que a distância da cidade até a posição da
-  marcha é igual à que o pombo voou) e posição da marcha no tempo (linha reta entre os centros); colunas novas em
-  `marchas` para a partida no meio do caminho (`partida_x`, `partida_y`) e para a ordem a caminho; o
-  `resolver-marchas` aplica a ordem quando o pombo chega. O mapa desenha o pombo voando até o exército.
 
 ## 7. Exército: teto pelo Quartel e qualidade das tropas
 

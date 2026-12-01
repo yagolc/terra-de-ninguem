@@ -384,6 +384,13 @@ export default function Regras() {
           bárbaro ou de outro jogador no meio corta a rota e a renda para até reconectar. É <b>público</b> (todos veem a rota no mapa e o
           💰 na legenda), cada um tem no máximo {B.comercio.acordosMaximos} ao mesmo tempo, e quem atacar o parceiro rompe o acordo na hora.
         </p>
+        <p>
+          <b><Icone de="🕊️" /> Ordens por pombo:</b> em <b>Suas marchas</b>, no mapa, mande um pombo atrás de uma marcha sua para ela{' '}
+          <b>recuar</b> (Pombal {B.pombos.ordens.recuarDesdeNivel}) ou <b>desviar</b> para um vizinho do destino (só ataques, Pombal{' '}
+          {B.pombos.ordens.desviarDesdeNivel}). O pombo sai da sua cidade e precisa alcançar as tropas antes de elas chegarem; Pombal mais
+          alto voa mais rápido. Ele ocupa um pombo até entregar, como uma carta. Recebida a ordem, as tropas partem de onde estavam, e
+          a torre do alvo antigo deixa de vê-las.
+        </p>
       </Secao>
 
       <Secao icone="🤝" titulo="Diplomacia">

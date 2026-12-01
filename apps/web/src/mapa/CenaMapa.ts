@@ -174,7 +174,10 @@ export class CenaMapa extends Phaser.Scene {
     for (const m of dados.marchas) {
       const batedor = m.tipo === 'reconhecimento' || (m.tipo === 'retorno' && m.tropas.lanceiro + m.tropas.arqueiro + m.tropas.cavalaria === 0);
       const cor = batedor ? 0xc39bd3 : m.tipo === 'retorno' ? 0x8fd18a : m.tipo === 'movimento' || m.tipo === 'reforco' ? 0x7fb3e8 : 0xe8c475;
-      this.desenharSeta(g, m.origemId, m.destinoId, cor, 3);
+      // Depois de uma ordem por pombo, a marcha sai do ponto onde estava.
+      const para = dados.territorios.find((t) => t.id === m.destinoId);
+      if (m.partida && para) this.desenharSetaEntre(g, m.partida.x, m.partida.y, para.x, para.y, cor, 3);
+      else this.desenharSeta(g, m.origemId, m.destinoId, cor, 3);
     }
     for (const m of dados.marchasVistas) this.desenharSeta(g, m.origemId, m.destinoId, COR_AMEACA, 4);
     // Hordas bárbaras a caminho (públicas): seta grossa vinho, da borda do mapa até o alvo.

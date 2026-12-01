@@ -56,6 +56,11 @@ export type MarchaMapa = {
   tropas: Exercito;
   saque: Recursos;
   chegadaEm: number;
+  partidaEm: number;
+  /** Saiu do meio do caminho (depois de uma ordem por pombo); null = do centro da origem. */
+  partida: { x: number; y: number } | null;
+  /** Ordem por pombo a caminho desta marcha e quando o pombo a alcança. */
+  ordem: { tipo: 'recuar' | 'desviar'; destinoId: string | null; chegaEm: number } | null;
 };
 
 /**
@@ -163,6 +168,9 @@ export type DadosMapa = {
   ausentes: Set<string>;
   /** Jogadores ⚔️ sitiados (atacados por vários jogadores em pouco tempo) e até quando: defendem melhor. */
   cercos: Map<string, number>;
+  /** Território da cidade do jogador e o nível do Pombal dele (de onde saem os pombos com ordens às tropas). */
+  minhaCidadeId: string | null;
+  nivelPombal: number;
   /** Acordos comerciais da temporada (públicos): os dois jogadores, até quando e se a rota está aberta. */
   acordosComerciais: { jogadores: readonly [string, string]; ate: number; rotaAtiva: boolean; rendaHora: number }[];
   /** Reforços de aliados parados nos territórios do jogador (por território). */
@@ -198,6 +206,12 @@ type LinhaMarcha = {
   saque_madeira: number;
   saque_ouro: number;
   chegada_em: string;
+  partida_em: string;
+  partida_x: number | null;
+  partida_y: number | null;
+  ordem: 'recuar' | 'desviar' | null;
+  ordem_destino_id: string | null;
+  ordem_chega_em: string | null;
 };
 
 type LinhaReconhecimento = {
@@ -331,7 +345,7 @@ async function buscarMapa(): Promise<DadosMapa | null> {
       .returns<{ territorio_id: string; lanceiro: number; arqueiro: number; cavalaria: number }[]>(),
     supabase
       .from('marchas')
-      .select('id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria, saque_comida, saque_madeira, saque_ouro, chegada_em')
+      .select('id, origem_id, destino_id, tipo, lanceiro, arqueiro, cavalaria, saque_comida, saque_madeira, saque_ouro, chegada_em, partida_em, partida_x, partida_y, ordem, ordem_destino_id, ordem_chega_em')
       .eq('temporada_id', temporada.id)
       .eq('status', 'a_caminho')
       .order('chegada_em')
@@ -344,11 +358,12 @@ async function buscarMapa(): Promise<DadosMapa | null> {
     // O RLS devolve só a própria cidade.
     supabase
       .from('cidades')
-      .select('territorio_id, filas_treino(tipo_unidade, quantidade, pronto_em, territorio_id)')
+      .select('territorio_id, filas_treino(tipo_unidade, quantidade, pronto_em, territorio_id), predios(tipo, nivel)')
       .eq('temporada_id', temporada.id)
       .maybeSingle<{
         territorio_id: string | null;
         filas_treino: { tipo_unidade: TipoUnidade; quantidade: number; pronto_em: string; territorio_id: string | null }[];
+        predios: { tipo: string; nivel: number }[];
       }>(),
     buscarReconhecimentos(temporada.id),
     // Tipo e prazo só nas estruturas do próprio jogador; nas outras, nulos (o batedor descobre).
@@ -476,6 +491,9 @@ async function buscarMapa(): Promise<DadosMapa | null> {
       tropas: exercito({ lanceiro: m.lanceiro, arqueiro: m.arqueiro, cavalaria: m.cavalaria }),
       saque: { comida: m.saque_comida, madeira: m.saque_madeira, ouro: m.saque_ouro },
       chegadaEm: Date.parse(m.chegada_em),
+      partidaEm: Date.parse(m.partida_em),
+      partida: m.partida_x !== null && m.partida_y !== null ? { x: m.partida_x, y: m.partida_y } : null,
+      ordem: m.ordem && m.ordem_chega_em ? { tipo: m.ordem, destinoId: m.ordem_destino_id, chegaEm: Date.parse(m.ordem_chega_em) } : null,
     })),
     escudos: new Map(protecoes.data.map((p) => [p.jogador_id, Date.parse(p.ate)])),
     // Já vêm do mais recente para o mais antigo: o primeiro de cada território fica.
@@ -524,6 +542,8 @@ async function buscarMapa(): Promise<DadosMapa | null> {
     destaques: new Set(((destaques.data ?? []) as { jogador_id: string }[]).map((d) => d.jogador_id)),
     ausentes: new Set(((ausentes.data ?? []) as { jogador_id: string }[]).map((a) => a.jogador_id)),
     cercos: new Map((cercos.data ?? []).map((c) => [c.jogador_id, Date.parse(c.ate)])),
+    minhaCidadeId: cidade?.territorio_id ?? null,
+    nivelPombal: cidade?.predios?.find((p) => p.tipo === 'pombal')?.nivel ?? 0,
     acordosComerciais: (
       (acordos.data ?? []) as { jogador_a: string; jogador_b: string; ate: string; rota_ativa: boolean; renda_hora: number | null }[]
     ).map((a) => ({

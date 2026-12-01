@@ -3,6 +3,7 @@
 //      | { acao: 'treinar_tropas', tipo, quantidade, territorio_id? } (territorio_id: acampamento militar onde fica pronto)
 //      | { acao: 'enviar_marcha', origem_id, destino_id, tipo: 'saque' | 'conquista' | 'movimento' | 'reforco', tropas }
 //        (reforco: defender um território de quem tem acesso militar com você) | { acao: 'retirar_reforco', territorio_id }
+//      | { acao: 'ordenar_marcha', marcha_id, ordem: 'recuar' | 'desviar', destino_id? } (ordem por pombo a uma marcha sua)
 //      | { acao: 'enviar_reconhecimento', origem_id, destino_id }
 //      | { acao: 'construir_estrutura', territorio_id, tipo: 'torre' | 'palicada' | 'entreposto' | 'acampamento' }
 //      | { acao: 'destruir_estrutura', territorio_id } (sem devolver nada; abre espaço para outra)
@@ -126,6 +127,7 @@ import { atualizarReporte, enviarReporte, votarReporte } from '../_compartilhado
 import { salvarPerfil } from '../_compartilhado/perfil.ts';
 import { fimDoPacto, terrasParaMarchar } from '../_compartilhado/pombos.ts';
 import { recolherReforco } from '../_compartilhado/reforcos.ts';
+import { ordenarMarcha, pombosVoando } from '../_compartilhado/ordens.ts';
 import { acordosAtivos, romperAcordos, rotaEntreCidades } from '../_compartilhado/comercio.ts';
 import { testarAviso } from '../_compartilhado/avisos.ts';
 import { marcarPresenca } from '../_compartilhado/ausencia.ts';
@@ -505,8 +507,8 @@ async function enviarCarta(tx: Transacao, temporada: Temporada, c: CidadeAvancad
   const origem = cidades.find((l) => l.jogador_id === jogadorId);
   const destino = cidades.find((l) => l.jogador_id === destinatarioId);
   // A cidade do jogador está travada (carregarCidade), então dois envios juntos não passam do limite de pombos.
-  const [voando] = await tx<{ n: number }[]>`
-    select count(*)::int as n from cartas where remetente_id = ${jogadorId} and chega_em > ${new Date(agora)}`;
+  // Cartas e ordens às tropas ainda voando: cada uma ocupa um pombo.
+  const voando = { n: await pombosVoando(tx, jogadorId, agora) };
   const nivelPombal = c.estado.predios.pombal;
   const v = verificarCarta({
     nivelPombal,
@@ -875,6 +877,10 @@ async function executar(jogadorId: string, corpo: Record<string, unknown>): Prom
       case 'responder_pacto': {
         const ate = await responderPacto(tx, temporada, jogadorId, corpo, agora);
         resultado.pacto_ate = ate === null ? null : new Date(ate).toISOString();
+        break;
+      }
+      case 'ordenar_marcha': {
+        resultado.alcanca_em = new Date(await ordenarMarcha(tx, temporada, c, corpo, agora)).toISOString();
         break;
       }
       case 'retirar_reforco': {

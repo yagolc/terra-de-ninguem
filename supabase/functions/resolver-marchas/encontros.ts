@@ -179,6 +179,8 @@ export async function resolverEncontros(temporadaId: string, erros: string[]): P
         on b.temporada_id = a.temporada_id and b.origem_id = a.destino_id and b.destino_id = a.origem_id and b.id > a.id
      where a.temporada_id = ${temporadaId} and a.status = 'a_caminho' and b.status = 'a_caminho'
        and a.jogador_id <> b.jogador_id
+       -- Marchas desviadas por pombo saem do meio do caminho: não estão mais no segmento entre os dois centros.
+       and a.partida_x is null and b.partida_x is null
        and a.tipo = any(${TIPOS_QUE_LUTAM}) and b.tipo = any(${TIPOS_QUE_LUTAM})`;
   const agora = Date.now();
   const comEncontro = pares

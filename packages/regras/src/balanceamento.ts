@@ -256,6 +256,12 @@ export const BALANCEAMENTO = {
     tamanhoTexto: 1300,
     /** Pacto de não agressão: dura de 1 a 12 horas desde o aceite; a proposta pode ser respondida por algumas horas depois de chegar. */
     pacto: { horasMinimas: 1, horasMaximas: 12, validadePropostaHoras: 6 },
+    /**
+     * Ordens a um exército em marcha (desde a temporada 6): o pombo sai da cidade e persegue a marcha; se a alcança
+     * antes da chegada, o exército recua (Pombal a partir de `recuarDesdeNivel`) ou desvia para um vizinho do destino
+     * (a partir de `desviarDesdeNivel`). Ocupa um pombo até entregar, como uma carta.
+     */
+    ordens: { recuarDesdeNivel: 1, desviarDesdeNivel: 3 },
   },
 
   /**
