@@ -92,4 +92,40 @@ export const CRONICAS: Record<number, Capitulo> = {
     ],
     chamada: 'Escolha seu povo. Funde sua cidade. Desta vez, a coroa precisa ser segurada.',
   },
+  6: {
+    titulo: 'O Preço da Espada',
+    paginas: [
+      {
+        titulo: 'I. O Império das Moedas',
+        texto:
+          'Depois da Lei da Vigília, todos esperavam que o próximo rei viesse com uma espada na mão. Ele veio com uma balança. Os humanos do Imperium Romanum não juraram nenhum objetivo em segredo nem desafiaram a Vigília: compraram, cercaram e tomaram, uma por uma, as cidades livres do centro do mapa, onde corria todo o ouro do reino. Quando o último mercado passou a pagar imposto às águias do Império, não houve batalha final. Os outros povos simplesmente acordaram devendo.',
+      },
+      {
+        titulo: 'II. O Exército sem Fim',
+        texto:
+          'No oeste, o herdeiro de Eduardo cumpriu a promessa e voltou. Dudu trouxe da floresta um exército que nunca parava de crescer, alimentado por fazendas sem fim, e marchou sobre os vales como uma maré. Mas soldado nenhum pedia pagamento, e terra nenhuma se defendia sozinha: quem tinha mais braços tomava tudo, e quem ficava entre dois vizinhos fortes simplesmente desaparecia do mapa. Na contagem final, cinco reinos não tinham mais nada além das próprias muralhas.',
+      },
+      {
+        titulo: 'III. A Lei do Soldo',
+        texto:
+          'Foi o Império quem ensinou a lição que mudou a guerra: espada sem ouro não corta. Desde então, todo soldado exige o soldo, e exército que não é pago deserta na primeira noite fria. O povo também come, trabalhe ou não, e o Mercado aprendeu a trocar o trigo que sobra pelo ouro que falta. Os quartéis passaram a ter um limite de camas, e cada senhor precisa escolher: muitos recrutas baratos, que mal seguram uma lança, ou poucos cavaleiros de elite, que custam uma fortuna e valem por dois e meio.',
+      },
+      {
+        titulo: 'IV. As Rotas de Ouro',
+        texto:
+          'Os inimigos de ontem descobriram que podiam enriquecer juntos. Por cartas, fecham acordos de comércio, e o ouro passa a correr pelas estradas entre as duas cidades, mais farto quanto mais longa for a rota. Mas a rota precisa ser contínua: basta um vale nas mãos de um terceiro para o ouro parar de correr. Caravanas cruzam o mapa levando tributos, resgates e presentes, e todo mundo sabe quem negocia com quem. Quem trai o parceiro perde o acordo na mesma hora, e o mundo inteiro fica sabendo.',
+      },
+      {
+        titulo: 'V. Os Cavaleiros e os Pombos',
+        texto:
+          'Os heróis já não nascem prontos. Começam como gente comum e aprendem no campo de batalha: cada inimigo abatido ensina alguma coisa, e cada vitória vale uma lição. Os senhores mais poderosos juntam até três cavaleiros, um para cada frente. Pombos voam atrás dos exércitos em marcha levando ordens de recuar ou de mudar de alvo, e às vezes chegam tarde demais. Nas estradas, exércitos inimigos que se cruzam lutam ali mesmo, em campo aberto, longe de qualquer muralha.',
+      },
+      {
+        titulo: 'VI. Nenhuma Terra de Graça',
+        texto:
+          'As aldeias também aprenderam. Em cada terra conquistada, os camponeses pegam as lanças e formam uma milícia que cresce a cada dia de posse, e nenhum território vazio cai mais sem luta. Quem é atacado por dois senhores ao mesmo tempo se fecha em cerco e resiste com mais força. E aliados de verdade mandam soldados para defender as terras uns dos outros. O Imperium Romanum carrega agora a coroa e a Guarda Real, e com elas um preço sobre a cabeça. Nesta era, a coroa se compra, se defende e se paga.',
+      },
+    ],
+    chamada: 'Escolha seu povo. Funde sua cidade. Nesta era, a espada tem preço.',
+  },
 };
