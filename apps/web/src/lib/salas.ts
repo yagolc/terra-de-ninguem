@@ -24,6 +24,8 @@ export type Sala = {
   jogadoresMaximo: number;
   duracaoDias: number;
   status: 'aberta' | 'arquivada';
+  /** Quem criou o mundo (administra ele); null na Sala principal. */
+  criadorId: string | null;
   /** Configuração do cerco para as próximas temporadas da sala. */
   cerco: boolean;
   /** A temporada em andamento ou, sem ela, a última (null: sala sem temporada). */
@@ -88,6 +90,7 @@ type LinhaSala = {
   duracao_dias: number;
   status: 'aberta' | 'arquivada';
   criado_em: string;
+  criador_id?: string | null;
   cerco?: boolean;
 };
 type LinhaTemporada = {
@@ -116,7 +119,7 @@ export async function buscarSalas(meuId: string): Promise<Sala[]> {
   const [salas, temporadas, cidades, membros] = await Promise.all([
     supabase
       .from('salas')
-      .select('id, nome, principal, acesso, jogadores_maximo, duracao_dias, status, criado_em, cerco')
+      .select('id, nome, principal, acesso, jogadores_maximo, duracao_dias, status, criado_em, cerco, criador_id')
       .neq('status', 'arquivada')
       .order('criado_em')
       .returns<LinhaSala[]>(),
@@ -156,6 +159,7 @@ export async function buscarSalas(meuId: string): Promise<Sala[]> {
       jogadoresMaximo: s.jogadores_maximo,
       duracaoDias: s.duracao_dias,
       status: s.status,
+      criadorId: s.criador_id ?? null,
       cerco: s.cerco !== false,
       temporada: linha ? converter(linha) : null,
       herdeiroId: anterior?.vencedor_id ?? null,
@@ -190,6 +194,7 @@ async function salaPrincipalSemSalas(meuId: string): Promise<Sala[]> {
       jogadoresMaximo: 8,
       duracaoDias: 21,
       status: 'aberta',
+      criadorId: null,
       cerco: true,
       temporada: linha ? converter(linha) : null,
       herdeiroId: anterior?.vencedor_id ?? null,

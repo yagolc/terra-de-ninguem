@@ -26,14 +26,17 @@ function situacao(sala: Sala, partidas: number): { botao: string | null; aviso: 
   if (!ativa) return { botao: 'Ver resultado', aviso: null };
   if (sala.minhaCidade) return { botao: 'Abrir', aviso: null };
   if (!sala.convidado) return { botao: null, aviso: 'Só para convidados.' };
-  if (sala.jogadores >= sala.jogadoresMaximo) return { botao: null, aviso: 'Sala cheia.' };
+  if (sala.jogadores >= sala.jogadoresMaximo) return { botao: null, aviso: 'Mundo cheio.' };
   if (partidas >= BALANCEAMENTO.salas.partidasPorJogador) {
     return { botao: null, aviso: `Você já joga ${BALANCEAMENTO.salas.partidasPorJogador} partidas. Entre quando uma acabar.` };
   }
   return { botao: 'Entrar', aviso: null };
 }
 
-/** Aba Salas (`#salas`, botão 🏰): partidas em paralelo, cada uma com mapa, placar e objetivos próprios. */
+/**
+ * Menu de mundos (`#salas`, botão 🏰, tela inicial do jogo): partidas em paralelo, cada uma com mapa, placar e objetivos
+ * próprios. Qualquer jogador cria o próprio mundo e o administra; o organizador administra todos.
+ */
 export default function Salas({ meuId, salas, salaAberta, organizador, onAbrir, onMudou }: Props) {
   const partidas = partidasEmAndamento(salas);
   const [jogadores, setJogadores] = useState<{ id: string; nome: string }[]>([]);
@@ -42,14 +45,14 @@ export default function Salas({ meuId, salas, salaAberta, organizador, onAbrir, 
   const [arquivar, setArquivar] = useState<Sala | null>(null);
 
   useEffect(() => {
-    if (!organizador || !supabase) return;
+    if (!supabase) return;
     void supabase
       .from('jogadores')
       .select('id, nome')
       .order('nome')
       .returns<{ id: string; nome: string }[]>()
       .then(({ data }) => setJogadores(data ?? []));
-  }, [organizador]);
+  }, []);
 
   async function executar(chave: string, acao: () => Promise<unknown>) {
     setOcupado(chave);
@@ -67,10 +70,10 @@ export default function Salas({ meuId, salas, salaAberta, organizador, onAbrir, 
   return (
     <div className="mx-auto max-w-2xl space-y-5 px-4 py-6">
       <header className="space-y-1">
-        <h2 className="font-titulo text-xl text-ouro">Salas</h2>
+        <h2 className="font-titulo text-xl text-ouro">Mundos</h2>
         <p className="text-sm text-pergaminho-escuro">
-          Cada sala é uma partida com mapa, placar, objetivos e herdeiro próprios. Cidade, tropas, cartas e pactos de uma não passam para a
-          outra; gemas e itens valem em todas. Você joga até {BALANCEAMENTO.salas.partidasPorJogador} partidas ao mesmo tempo (agora:{' '}
+          Escolha onde jogar. Cada mundo é uma partida com mapa, placar, objetivos e herdeiro próprios. Cidade, tropas, cartas e pactos de um não passam para o
+          outro; gemas e itens valem em todos. Você joga até {BALANCEAMENTO.salas.partidasPorJogador} partidas ao mesmo tempo (agora:{' '}
           {partidas}).
         </p>
       </header>
@@ -110,7 +113,7 @@ export default function Salas({ meuId, salas, salaAberta, organizador, onAbrir, 
               </div>
               {aviso && <p className="text-sm text-pergaminho-escuro">{aviso}</p>}
 
-              {organizador && (
+              {(organizador ? true : !sala.principal && sala.criadorId === meuId) && (
                 <label className="flex items-start gap-2 border-t border-couro/60 pt-2 text-sm">
                   <input
                     type="checkbox"
@@ -130,7 +133,7 @@ export default function Salas({ meuId, salas, salaAberta, organizador, onAbrir, 
                 </label>
               )}
 
-              {organizador && !sala.principal && (
+              {!sala.principal && (organizador || sala.criadorId === meuId) && (
                 <div className="space-y-2 border-t border-couro/60 pt-2 text-sm">
                   <div className="flex flex-wrap gap-2">
                     {t?.status !== 'ativa' && (
@@ -178,7 +181,14 @@ export default function Salas({ meuId, salas, salaAberta, organizador, onAbrir, 
         })}
       </ul>
 
-      {organizador && <CriarSala meuId={meuId} jogadores={jogadores} onCriada={onAbrir} />}
+      <CriarSala meuId={meuId} jogadores={jogadores} onCriada={onAbrir} />
+
+      <button
+        onClick={() => supabase?.auth.signOut()}
+        className="w-full rounded-lg border border-couro px-3 py-2 text-sm text-pergaminho-escuro hover:text-pergaminho"
+      >
+        <Icone de="🚪" /> Sair da conta
+      </button>
 
       {arquivar && (
         <JanelaConfirmacao

@@ -28,6 +28,8 @@ import Salas from './Salas';
 const Mapa = lazy(() => import('./Mapa'));
 
 function abaDoEndereco(): Aba {
+  // Sem aba no endereço (abrir o jogo), a primeira tela é o menu de mundos; um aviso que abre uma sala vai direto à cidade.
+  if (!location.hash || location.hash === '#') return new URLSearchParams(location.search).get('sala') ? 'cidade' : 'salas';
   if (location.hash === '#mapa') return 'mapa';
   if (location.hash === '#relatorios') return 'relatorios';
   if (location.hash === '#objetivo') return 'objetivo';
@@ -254,17 +256,15 @@ export default function Jogo({ sessao }: { sessao: Session }) {
           </nav>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <ControleMusica />
-            {((salas?.length ?? 0) > 1 || organizador) && (
-              <button
-                onClick={() => irPara('salas')}
-                aria-current={aba === 'salas' ? 'page' : undefined}
-                title="Salas: partidas em paralelo"
-                className={`rounded-lg border px-3 py-1.5 text-sm ${aba === 'salas' ? 'border-ouro text-ouro' : 'border-couro text-pergaminho-escuro hover:text-pergaminho'}`}
-              >
-                <Icone de="🏰" titulo="Salas" />
-                <span className="hidden sm:inline"> Salas</span>
-              </button>
-            )}
+            <button
+              onClick={() => irPara('salas')}
+              aria-current={aba === 'salas' ? 'page' : undefined}
+              title="Mundos: escolha onde jogar ou crie o seu"
+              className={`rounded-lg border px-3 py-1.5 text-sm ${aba === 'salas' ? 'border-ouro text-ouro' : 'border-couro text-pergaminho-escuro hover:text-pergaminho'}`}
+            >
+              <Icone de="🏰" titulo="Mundos" />
+              <span className="hidden sm:inline"> Mundos</span>
+            </button>
             <button
               onClick={() => irPara('feedback')}
               aria-current={aba === 'feedback' ? 'page' : undefined}
@@ -290,16 +290,6 @@ export default function Jogo({ sessao }: { sessao: Session }) {
             >
               <Icone de="📖" titulo="Regras" />
               <span className="hidden sm:inline"> Regras</span>
-            </button>
-            <button
-              onClick={() => supabase?.auth.signOut()}
-              title="Sair"
-              className="rounded-lg border border-couro px-3 py-1.5 text-sm text-pergaminho-escuro hover:text-pergaminho"
-            >
-              <span className="sm:hidden">
-                <Icone de="🚪" titulo="Sair" />
-              </span>
-              <span className="hidden sm:inline">Sair</span>
             </button>
           </div>
         </div>

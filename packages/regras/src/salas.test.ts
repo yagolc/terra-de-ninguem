@@ -4,6 +4,7 @@ import { sementeValida, verificarEntradaSala, verificarSala } from './salas.ts';
 
 const SALA = {
   organizador: true,
+  criadasAbertas: 0,
   nome: '  Sala   Relâmpago ',
   acesso: 'aberta',
   jogadoresMaximo: 4,
@@ -23,8 +24,11 @@ describe('verificarSala', () => {
     expect(r.ok && r.semente).toBeNull();
   });
 
-  it('só o organizador cria', () => {
-    expect(verificarSala({ ...SALA, organizador: false })).toEqual({ ok: false, motivo: 'nao_organizador' });
+  it('qualquer jogador cria, até o limite; o organizador não tem limite', () => {
+    const limite = BALANCEAMENTO.salas.criadasPorJogador;
+    expect(verificarSala({ ...SALA, organizador: false, criadasAbertas: limite - 1 }).ok).toBe(true);
+    expect(verificarSala({ ...SALA, organizador: false, criadasAbertas: limite })).toEqual({ ok: false, motivo: 'salas_demais' });
+    expect(verificarSala({ ...SALA, organizador: true, criadasAbertas: 99 }).ok).toBe(true);
   });
 
   it('recusa nome vazio, longo ou repetido (sem contar maiúsculas e acentos)', () => {

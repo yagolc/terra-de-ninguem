@@ -230,6 +230,11 @@ export const BALANCEAMENTO = {
   salas: {
     /** Partidas em andamento por jogador, contando a Sala principal. */
     partidasPorJogador: 3,
+    /**
+     * Mundos que um jogador (fora o organizador) pode ter criados e não arquivados ao mesmo tempo (desde 03/12/2026,
+     * qualquer jogador cria o próprio mundo e cuida dele).
+     */
+    criadasPorJogador: 2,
     nomeMaximo: 40,
     jogadoresMinimo: 2,
     duracaoMinimaDias: 3,

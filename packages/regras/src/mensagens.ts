@@ -286,7 +286,8 @@ export const MENSAGENS_TITULO: Record<'titulo_nao_comprado', string> = {
 };
 
 export const MENSAGENS_SALA: Record<MotivoRecusaSala, string> = {
-  nao_organizador: 'Só o organizador cria salas.',
+  nao_organizador: 'Só quem criou este mundo (ou o organizador) pode mexer nele.',
+  salas_demais: `Você já tem ${BALANCEAMENTO.salas.criadasPorJogador} mundos criados. Arquive um para criar outro.`,
   nome_vazio: 'Dê um nome à sala.',
   nome_longo: `O nome da sala pode ter no máximo ${BALANCEAMENTO.salas.nomeMaximo} letras.`,
   nome_em_uso: 'Já existe uma sala com esse nome.',

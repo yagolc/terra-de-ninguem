@@ -65,6 +65,12 @@ Lista das mudanças para mandar aos jogadores. Cada temporada nova ganha uma se�
 
 - **O povo volta ao antigo senhor:** quem retoma um povoado que já foi seu recupera a lealdade que tinha. Se já era leal, volta leal na hora, sem esperar as 24 h, mesmo que o povoado tenha passado por outros donos no meio. Se ele cair para os bárbaros (horda ou rebelião), a memória se apaga. Já vale na temporada 5, inclusive para as vilas retomadas antes da mudança.
 
+### Mundos
+
+- **Menu de mundos para todos:** ao abrir o jogo, a primeira tela é o menu de **Mundos** (🏰 no alto da tela, sempre à mão), com a Sala principal e os outros mundos em andamento. Escolha onde jogar e toque em **Entrar** ou **Abrir**.
+- **Crie o seu mundo:** qualquer jogador pode criar um mundo, aberto a todos ou só para convidados, com o número de jogadores, a duração e a semente do mapa que quiser (com prévia). Quem cria cuida dele: convida, começa a temporada seguinte, liga ou desliga o cerco e arquiva. Cada um pode ter até 2 mundos criados ao mesmo tempo.
+- **Sair da conta** fica agora no fim do menu de mundos.
+
 ### Salas
 
 - **Salas** (🏰 no alto da tela): além da Sala principal, o organizador pode abrir outras partidas que rodam ao mesmo tempo, cada uma com mapa, placar, objetivos, hordas e herdeiro próprios (o herdeiro de uma sala é quem venceu a temporada anterior dela). Algumas salas são abertas a todos até lotar; outras, só para convidados. Cada sala pode ter outro número de jogadores (de 2 a 8) e outra duração.

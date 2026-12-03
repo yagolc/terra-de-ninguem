@@ -1,4 +1,6 @@
-// Edge Function `salas`: partidas em paralelo. Só o organizador (tabela `organizadores`) mexe aqui.
+// Edge Function `salas`: partidas em paralelo (mundos). Qualquer jogador cria um mundo (até `salas.criadasPorJogador`
+// não arquivados; o organizador, sem limite) e administra os que criou; o organizador (tabela `organizadores`)
+// administra todos. A Sala principal só o organizador configura.
 // Corpo: { acao: 'criar_sala', nome, acesso: 'aberta' | 'convite', jogadores_maximo, duracao_dias, semente?, convidados?: string[], cerco? }
 //      | { acao: 'configurar_sala', sala_id, cerco } (vale a partir da próxima temporada; serve também para a Sala principal)
 //        (cria a sala e a temporada 1 dela, com mapa novo, numa transação)
@@ -21,12 +23,17 @@ async function exigirOrganizador(tx: Transacao, jogadorId: string): Promise<bool
   return org?.ok ?? false;
 }
 
-/** Sala que o organizador pode mexer: existe e não é a principal. Trava a linha. */
-async function salaSecundaria(tx: Transacao, salaId: unknown) {
-  const [sala] = await tx<{ id: string; principal: boolean; jogadores_maximo: number; duracao_dias: number; status: string }[]>`
-    select id, principal, jogadores_maximo, duracao_dias, status from salas where id::text = ${String(salaId ?? '')} for update`;
+/**
+ * Sala que o jogador pode mexer: existe, não é a principal e é dele (quem criou) ou ele é o organizador. Trava a linha.
+ */
+async function salaSecundaria(tx: Transacao, salaId: unknown, jogadorId: string, organizador: boolean) {
+  const [sala] = await tx<
+    { id: string; principal: boolean; jogadores_maximo: number; duracao_dias: number; status: string; criador_id: string | null }[]
+  >`
+    select id, principal, jogadores_maximo, duracao_dias, status, criador_id from salas where id::text = ${String(salaId ?? '')} for update`;
   if (!sala) throw new ErroDoJogo('Sala desconhecida.', 404);
   if (sala.principal) throw new ErroDoJogo('A Sala principal muda pelo temporada:nova.', 409);
+  if (!organizador && sala.criador_id !== jogadorId) throw new ErroDoJogo(MENSAGENS_SALA.nao_organizador, 403);
   return sala;
 }
 
@@ -90,14 +97,17 @@ async function convidar(tx: Transacao, salaId: string, jogadores: readonly unkno
 
 async function executar(jogadorId: string, corpo: Record<string, unknown>): Promise<Record<string, unknown>> {
   return await sql.begin(async (tx) => {
-    if (!(await exigirOrganizador(tx, jogadorId))) throw new ErroDoJogo(MENSAGENS_SALA.nao_organizador, 403);
+    const organizador = await exigirOrganizador(tx, jogadorId);
     // Uma mudança de sala por vez (nome único, número da temporada).
     await tx`select pg_advisory_xact_lock(hashtext('salas'))`;
 
     if (corpo.acao === 'criar_sala') {
       const outras = await tx<{ nome: string }[]>`select nome from salas`;
+      const [{ n: criadas } = { n: 0 }] = await tx<{ n: number }[]>`
+        select count(*)::int as n from salas where criador_id = ${jogadorId} and status <> 'arquivada' and not principal`;
       const v = verificarSala({
-        organizador: true,
+        organizador,
+        criadasAbertas: criadas,
         nome: corpo.nome,
         acesso: corpo.acesso,
         jogadoresMaximo: corpo.jogadores_maximo,
@@ -117,7 +127,7 @@ async function executar(jogadorId: string, corpo: Record<string, unknown>): Prom
     }
 
     if (corpo.acao === 'nova_temporada') {
-      const sala = await salaSecundaria(tx, corpo.sala_id);
+      const sala = await salaSecundaria(tx, corpo.sala_id, jogadorId, organizador);
       if (sala.status === 'arquivada') throw new ErroDoJogo('Esta sala foi arquivada.', 409);
       const [ativa] = await tx`select 1 from temporadas where sala_id = ${sala.id} and status = 'ativa'`;
       if (ativa) throw new ErroDoJogo('A temporada desta sala ainda está em andamento.', 409);
@@ -130,6 +140,11 @@ async function executar(jogadorId: string, corpo: Record<string, unknown>): Prom
     if (corpo.acao === 'configurar_sala') {
       // Regras opcionais da sala: valem a partir da próxima temporada (a em andamento guarda as dela).
       if (typeof corpo.cerco !== 'boolean') throw new ErroDoJogo('Configuração inválida.');
+      // A Sala principal, só o organizador; as outras, quem criou ou o organizador.
+      const [alvo] = await tx<{ principal: boolean; criador_id: string | null }[]>`
+        select principal, criador_id from salas where id::text = ${String(corpo.sala_id ?? '')}`;
+      if (!alvo) throw new ErroDoJogo('Sala desconhecida.', 404);
+      if (!organizador && (alvo.principal || alvo.criador_id !== jogadorId)) throw new ErroDoJogo(MENSAGENS_SALA.nao_organizador, 403);
       const [sala] = await tx<{ id: string }[]>`
         update salas set cerco = ${corpo.cerco} where id::text = ${String(corpo.sala_id ?? '')} and status <> 'arquivada' returning id`;
       if (!sala) throw new ErroDoJogo('Sala desconhecida.', 404);
@@ -137,14 +152,14 @@ async function executar(jogadorId: string, corpo: Record<string, unknown>): Prom
     }
 
     if (corpo.acao === 'convidar' || corpo.acao === 'desconvidar') {
-      const sala = await salaSecundaria(tx, corpo.sala_id);
+      const sala = await salaSecundaria(tx, corpo.sala_id, jogadorId, organizador);
       if (corpo.acao === 'convidar') await convidar(tx, sala.id, [corpo.jogador_id], jogadorId);
       else await tx`delete from salas_membros where sala_id = ${sala.id} and jogador_id::text = ${String(corpo.jogador_id ?? '')}`;
       return { ok: true };
     }
 
     if (corpo.acao === 'arquivar_sala') {
-      const sala = await salaSecundaria(tx, corpo.sala_id);
+      const sala = await salaSecundaria(tx, corpo.sala_id, jogadorId, organizador);
       // A temporada em andamento acaba sem vencedor (não entra para o herdeiro) e os objetivos ficam públicos.
       await tx`update temporadas set status = 'encerrada', encerrada_em = now() where sala_id = ${sala.id} and status = 'ativa'`;
       await tx`update salas set status = 'arquivada' where id = ${sala.id}`;

@@ -65,7 +65,7 @@ function PreviaMapa({ mapa }: { mapa: MapaGerado }) {
   );
 }
 
-/** Criar sala (só o organizador): nome, acesso, jogadores, duração, semente com prévia do mapa e convidados. */
+/** Criar mundo (qualquer jogador, até o limite): nome, acesso, jogadores, duração, semente com prévia do mapa e convidados. */
 export default function CriarSala({ meuId, jogadores, onCriada }: Props) {
   const s = BALANCEAMENTO.salas;
   const [nome, setNome] = useState('');
@@ -112,7 +112,7 @@ export default function CriarSala({ meuId, jogadores, onCriada }: Props) {
 
   return (
     <section className="space-y-3 rounded-xl border border-couro bg-noite/50 p-4">
-      <h3 className="font-titulo text-lg text-ouro">Criar sala</h3>
+      <h3 className="font-titulo text-lg text-ouro">Criar um mundo</h3>
       <label className="block space-y-1 text-sm">
         <span className="text-pergaminho-escuro">Nome</span>
         <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={s.nomeMaximo} className={campo} />
@@ -224,7 +224,7 @@ export default function CriarSala({ meuId, jogadores, onCriada }: Props) {
 
       {erro && <p className="rounded-lg border border-sangue/60 bg-sangue/10 px-3 py-2 text-sm">{erro}</p>}
       <Botao disabled={ocupado !== null || nome.trim() === ''} onClick={() => void criar()}>
-        {ocupado === 'criar' ? 'Criando a sala…' : 'Criar sala e começar a temporada 1'}
+        {ocupado === 'criar' ? 'Criando o mundo…' : 'Criar o mundo e começar a temporada 1'}
       </Botao>
     </section>
   );

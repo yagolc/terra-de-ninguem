@@ -1,5 +1,6 @@
 // Salas: partidas em paralelo. Cada sala tem a sua sequência de temporadas (mapa, placar, objetivos, herdeiro).
-// Só o organizador cria salas; cada jogador joga no máximo `salas.partidasPorJogador` partidas ao mesmo tempo.
+// Qualquer jogador cria salas (mundos), até `salas.criadasPorJogador` não arquivadas (o organizador, sem limite), e
+// administra as que criou; cada jogador joga no máximo `salas.partidasPorJogador` partidas ao mesmo tempo.
 import { BALANCEAMENTO } from './balanceamento.ts';
 import { chaveDoNome } from './nome.ts';
 import type { Verificacao } from './tipos.ts';
@@ -16,6 +17,7 @@ export type ConfigSala = {
 
 export type MotivoRecusaSala =
   | 'nao_organizador'
+  | 'salas_demais'
   | 'nome_vazio'
   | 'nome_longo'
   | 'nome_em_uso'
@@ -32,6 +34,8 @@ export function sementeValida(v: unknown): v is number {
 /** Confere os dados de uma sala nova. `semente` nula: o servidor sorteia. */
 export function verificarSala(entrada: {
   organizador: boolean;
+  /** Salas que o jogador criou e ainda não arquivou (o limite não vale para o organizador). */
+  criadasAbertas: number;
   nome: unknown;
   acesso: unknown;
   jogadoresMaximo: unknown;
@@ -41,7 +45,7 @@ export function verificarSala(entrada: {
   nomesDasOutras: readonly string[];
 }): Verificacao<{ sala: ConfigSala; semente: number | null }, MotivoRecusaSala> {
   const s = BALANCEAMENTO.salas;
-  if (!entrada.organizador) return { ok: false, motivo: 'nao_organizador' };
+  if (!entrada.organizador && entrada.criadasAbertas >= s.criadasPorJogador) return { ok: false, motivo: 'salas_demais' };
   const nome = String(entrada.nome ?? '')
     .replace(/\s+/g, ' ')
     .trim();
