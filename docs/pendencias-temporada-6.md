@@ -24,13 +24,6 @@ O bônus subiu de 10% para 20% (`mapa.bonusTerritorio`). Falta, se o teste pedir
 Filtradas contra os pilares e a arquitetura. As visuais (10a e 10b) não mexem no equilíbrio e podem entrar a
 qualquer momento, até no meio de uma temporada; as outras, na virada de temporada.
 
-### 10a. Cidades ilustradas no mapa (pequena; visual, pode entrar já)
-
-Trocar o ícone do castelo no mapa (`CenaMapa.desenharIcone(..., '🏰')`) pela arte do Centro da Cidade que já existe
-(`centro-1/2/3` em `lib/arte.ts`, `imagemDoPredio('centro', nivel)`), crescendo com o nível do Centro do dono. O
-nível do Centro dos outros é secreto? Hoje o mapa não mostra; decidir se a fase da cidade (1, 2 ou 3) pode ser pública
-ou se todos veem a fase 1 menos o próprio jogador. Carregar a imagem como textura do Phaser, como as bandeiras.
-
 ### 10b. Mapa mais detalhado e territórios mais bonitos (média; visual, pode entrar já)
 
 Texturas pintadas por terreno (planície, floresta, montanha) no lugar da cor lisa, com árvores e picos espalhados

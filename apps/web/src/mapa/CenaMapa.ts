@@ -1,6 +1,7 @@
 import { estoqueVila, totalRecursos, totalUnidades } from '@terra/regras';
 import Phaser from 'phaser';
 import { bandeiraDoJogador, formasDoPadrao } from '../lib/bandeira';
+import { imagemDoPredio } from '../lib/arte';
 import { PETS_INFO } from '../lib/pets';
 import { CAMINHOS_ICONES_MAPA } from './iconesMapa';
 import { chaveDaBandeira, svgDaBandeira } from '../lib/svgBandeira';
@@ -374,7 +375,8 @@ export class CenaMapa extends Phaser.Scene {
         g.lineStyle(2, 0xffd54a, 0.85);
         g.strokeCircle(x - 4, y - 18, 40);
       }
-      this.desenharIcone(x + 9, y - 16, '🏰', destaque ? 34 : 26);
+      // A ilustração do Centro da Cidade, na fase do dono (cresce com o nível do Centro); sem ela, o castelo.
+      this.desenharCidade(x + 9, y - 20, dono ? (this.opcoes.dados.fasesDasCidades.get(dono.id) ?? 1) : 1, destaque ? 56 : 40);
       if (dono) this.desenharBandeira(destaque ? x - 40 : x - 28, y - 14, dono, destaque ? 1.5 : 1);
       // Pets na cidade, acima e à direita do castelo (longe do nome e do selo da estrutura): o do dono e, com cadeado, os reféns.
       if (dono) {
@@ -462,6 +464,92 @@ export class CenaMapa extends Phaser.Scene {
     if (svg) this.carregarBandeira(chave, svg);
     const texto = this.add.text(x, y, emoji, { fontSize: `${Math.round(tamanho * 0.85)}px`, stroke: '#1c1410', strokeThickness: 0 });
     this.rotulos.push(texto.setOrigin(0.5).setAlpha(alpha));
+  }
+
+  /**
+   * Cidade ilustrada: a arte do Centro da Cidade da fase (1, 2 ou 3), sem o fundo escuro, centrada em (x, y) com
+   * `tamanho` px. Enquanto a textura não fica pronta (só na primeira vez de cada fase), vai o ícone do castelo.
+   */
+  private desenharCidade(x: number, y: number, fase: 1 | 2 | 3, tamanho: number) {
+    const chave = `cidade:${fase}`;
+    if (this.textures.exists(chave)) {
+      // O lado maior do desenho (já sem a sobra em volta) fica com `tamanho` px.
+      const imagem = this.add.image(x, y, chave);
+      imagem.setScale(tamanho / Math.max(imagem.width, imagem.height));
+      this.rotulos.push(imagem);
+      return;
+    }
+    const url = imagemDoPredio('centro', fase === 3 ? 8 : fase === 2 ? 4 : 1);
+    if (url) this.carregarArteSemFundo(chave, url);
+    this.desenharIcone(x, y + 2, '🏰', Math.round(tamanho * 0.55));
+  }
+
+  /**
+   * Carrega uma arte de prédio como textura, apagando o fundo liso (a cor dos cantos) que encosta na borda: sobra só o
+   * desenho, que fica bem sobre a cor do território. Redesenha o mapa quando fica pronta.
+   */
+  private carregarArteSemFundo(chave: string, url: string) {
+    if (this.bandeirasCarregando.has(chave)) return;
+    this.bandeirasCarregando.add(chave);
+    const imagem = new Image();
+    imagem.onload = () => {
+      if (!this.sys.isActive()) return;
+      const lado = 160;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = lado;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+      ctx.drawImage(imagem, 0, 0, lado, lado);
+      const dados = ctx.getImageData(0, 0, lado, lado);
+      const px = dados.data;
+      const [fr, fg, fb] = [px[0]!, px[1]!, px[2]!];
+      const distancia = (i: number) => Math.abs(px[i]! - fr) + Math.abs(px[i + 1]! - fg) + Math.abs(px[i + 2]! - fb);
+      // Preenche a partir das bordas só pelo que parece fundo (assim as sombras escuras do prédio ficam).
+      const visto = new Uint8Array(lado * lado);
+      const fila: number[] = [];
+      for (let k = 0; k < lado; k++) fila.push(k, (lado - 1) * lado + k, k * lado, k * lado + lado - 1);
+      while (fila.length > 0) {
+        const p = fila.pop()!;
+        if (visto[p]) continue;
+        visto[p] = 1;
+        const d = distancia(p * 4);
+        if (d > 60) continue;
+        px[p * 4 + 3] = d < 30 ? 0 : Math.round((255 * (d - 30)) / 30);
+        const [cx, cy] = [p % lado, Math.floor(p / lado)];
+        if (cx > 0) fila.push(p - 1);
+        if (cx < lado - 1) fila.push(p + 1);
+        if (cy > 0) fila.push(p - lado);
+        if (cy < lado - 1) fila.push(p + lado);
+      }
+      ctx.putImageData(dados, 0, 0);
+      // Corta a sobra transparente em volta, para o desenho ocupar todo o tamanho pedido no mapa.
+      let [x0, y0, x1, y1] = [lado, lado, -1, -1];
+      for (let p = 0; p < lado * lado; p++) {
+        if (px[p * 4 + 3]! < 16) continue;
+        const [cx, cy] = [p % lado, Math.floor(p / lado)];
+        x0 = Math.min(x0, cx);
+        y0 = Math.min(y0, cy);
+        x1 = Math.max(x1, cx);
+        y1 = Math.max(y1, cy);
+      }
+      let final = canvas;
+      if (x1 > x0 && y1 > y0) {
+        final = document.createElement('canvas');
+        final.width = x1 - x0 + 1;
+        final.height = y1 - y0 + 1;
+        final.getContext('2d')?.drawImage(canvas, x0, y0, final.width, final.height, 0, 0, final.width, final.height);
+      }
+      if (!this.textures.exists(chave)) this.textures.addCanvas(chave, final);
+      this.bandeirasCarregando.delete(chave);
+      if (this.redesenhoPendente) return;
+      this.redesenhoPendente = true;
+      this.time.delayedCall(50, () => {
+        this.redesenhoPendente = false;
+        if (this.camadaMapa) this.desenhar();
+      });
+    };
+    imagem.onerror = () => undefined;
+    imagem.src = url;
   }
 
   /**

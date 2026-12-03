@@ -159,6 +159,8 @@ export type DadosMapa = {
   /** Vila ou cidade livre de cada território que tem uma. */
   povoados: Map<string, PovoadoMapa>;
   /** O herói do próprio jogador (o dos outros é secreto). */
+  /** Fase de cada cidade no mapa (1 a 3, pelo nível do Centro; pública, só a fase), por jogador. */
+  fasesDasCidades: Map<string, 1 | 2 | 3>;
   /** Os heróis (cavaleiros) do jogador. */
   herois: (Heroi & { id: string })[];
   /** Raça de cada jogador da temporada (pública). */
@@ -327,6 +329,7 @@ async function buscarMapa(): Promise<DadosMapa | null> {
     cercos,
     reforcos,
     acordos,
+    fases,
   ] = await Promise.all([
     supabase.from('regioes').select('id, indice, nome, terreno').eq('temporada_id', temporada.id).returns<RegiaoMapa[]>(),
     supabase
@@ -446,6 +449,8 @@ async function buscarMapa(): Promise<DadosMapa | null> {
     supabase.rpc('reforcos_em_meus_territorios', { p_temporada: temporada.id }),
     // Acordos comerciais (públicos).
     supabase.rpc('acordos_comerciais', { p_temporada: temporada.id }),
+    // Fase de cada cidade, para a ilustração no mapa (pública, só a fase).
+    supabase.rpc('fases_das_cidades', { p_temporada: temporada.id }),
   ]);
   if (
     !regioes.data ||
@@ -550,6 +555,9 @@ async function buscarMapa(): Promise<DadosMapa | null> {
     cercos: new Map((cercos.data ?? []).map((c) => [c.jogador_id, Date.parse(c.ate)])),
     minhaCidadeId: cidade?.territorio_id ?? null,
     nivelPombal: cidade?.predios?.find((p) => p.tipo === 'pombal')?.nivel ?? 0,
+    fasesDasCidades: new Map(
+      ((fases.data ?? []) as { jogador_id: string; fase: number }[]).map((f) => [f.jogador_id, Math.min(3, Math.max(1, f.fase)) as 1 | 2 | 3]),
+    ),
     acordosComerciais: (
       (acordos.data ?? []) as { jogador_a: string; jogador_b: string; ate: string; rota_ativa: boolean; renda_hora: number | null }[]
     ).map((a) => ({

@@ -81,6 +81,8 @@ Lista das mudanças para mandar aos jogadores. Cada temporada nova ganha uma se�
 
 ### Mapa
 
+- **Cidades ilustradas:** no mapa, cada cidade aparece com a ilustração do Centro da Cidade, que cresce em três fases conforme o nível do Centro (1 a 3, 4 a 7 e 8 a 10). Todos veem a fase, mas não o nível exato.
+
 - **Rios e cordilheiras mais claros:** o rio virou uma faixa de água ondulada e a cordilheira, uma fileira de montanhas com neve. Os dois estão na legenda do mapa, e o painel de um território diz com quem ele não tem passagem ("🌊 rio com…", "⛰️ cordilheira com…").
 
 ### Pombos
